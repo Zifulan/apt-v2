@@ -21,7 +21,7 @@
  *
  * Nothing is published: the agenda shows pending posts dated today or later.
  *
- * @package apt-v2
+ * @package apt-toolkit
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -283,7 +283,7 @@ add_action( 'mec_location_add_form_fields', function () {
 } );
 add_action( 'mec_location_edit_form_fields', function ( $term ) {
 	wp_nonce_field( 'apt_country', 'apt_country_nonce' );
-	$known = get_the_country( $term->name );
+	$known = function_exists( 'get_the_country' ) ? get_the_country( $term->name ) : array( 'country' => '' );
 	echo '<tr class="form-field"><th scope="row"><label for="apt-country">' . esc_html__( 'Country', 'akseki-vi' ) . '</label></th><td>'
 		. apt_location_country_select( (string) get_term_meta( $term->term_id, 'apt_country', true ) ) // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside
 		. '<p class="description">' . esc_html( '' !== $known['country'] && '' === (string) get_term_meta( $term->term_id, 'apt_country', true ) ? sprintf( /* translators: %s: country */ __( 'The theme already knows this city: %s.', 'akseki-vi' ), $known['country'] ) : __( 'Shows the country and its flag next to this city on statements and in the agenda.', 'akseki-vi' ) ) . '</p></td></tr>';
@@ -531,7 +531,7 @@ function apt_ai_save_row( $row, $post_id = 0 ) {
 	if ( ! $post_id && '' !== $row['city'] ) {
 		$terms = wp_set_object_terms( $id, $row['city'], 'mec_location', false );
 		// A city the theme doesn't know: give it the country from the calendar.
-		$known = get_the_country( $row['city'] );
+		$known = function_exists( 'get_the_country' ) ? get_the_country( $row['city'] ) : array( 'country' => '' );
 		if ( ! is_wp_error( $terms ) && $terms && '' === $known['country'] && ! empty( $row['country'] ) && ! get_term_meta( (int) $terms[0], 'apt_country', true ) ) {
 			update_term_meta( (int) $terms[0], 'apt_country', $row['country'] );
 		}

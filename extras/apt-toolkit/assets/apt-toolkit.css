@@ -1,0 +1,136 @@
+/*
+ * APT Toolkit: styles for the Limited Access documents page, the Members
+ * page, the Agreed Language finder and numbered paragraphs on statements.
+ *
+ * Colours and shapes come from the theme's variables (apt-v2:
+ * assets/css/apt-design.css). The defaults below are used only when the
+ * active theme does not set them; :where() gives them no weight, so the
+ * theme's own values always win.
+ */
+:where(:root) {
+	--apt-blue: #2c59a7;
+	--apt-red: #c73935;
+	--apt-maroon: #98294b;
+	--ink: #111318;
+	--ink-2: #4a4f5c;
+	--ink-3: #6b7080;
+	--rule: #111318;
+	--rule-soft: #e3e5ea;
+	--paper: #ffffff;
+	--paper-2: #f5f6f8;
+	--radius-tile: 14px;
+	--radius-pill: 999px;
+	--header-offset: 80px;
+}
+
+/* ---------- Limited Access documents page (modules/limited-access-files.php, part 4) ---------- */
+.apt-limited-page .entry-content { max-width: none; }
+.apt-la-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin: 0 0 2.5rem; padding: 16px 20px; border-radius: var(--radius-tile); background: var(--paper-2); }
+.apt-la-bar .apt-logout { margin: 0; }
+.apt-la-bar .apt-logout span { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.apt-la-bar .apt-logout span::before { content: ""; inline-size: 18px; block-size: 18px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center/contain no-repeat; }
+.apt-la-jump { display: flex; flex-wrap: wrap; gap: 8px; order: -1; flex: 1 1 420px; }
+.site-main .entry-content .apt-la-jump a { display: inline-flex; align-items: center; gap: 8px; min-block-size: 40px; padding: 0 8px 0 16px; border: 1px solid var(--rule-soft); border-radius: var(--radius-pill); background: var(--paper); color: var(--ink); font-weight: 600; text-decoration: none; }
+.site-main .entry-content .apt-la-jump a:hover { border-color: var(--apt-blue); color: var(--apt-blue); }
+.apt-la-jump a span, .apt-limited-page h2 .apt-la-count { display: inline-grid; place-items: center; min-inline-size: 26px; block-size: 26px; padding: 0 7px; border-radius: var(--radius-pill); background: var(--paper-2); font-size: 0.8rem; font-weight: 700; color: var(--ink-2); }
+.apt-limited-page .entry-content hr { display: none; }
+.apt-limited-page .entry-content h2 { margin: 2.5rem 0 1rem; padding-block-start: 1.25rem; border-block-start: 1px solid var(--rule); scroll-margin-top: var(--header-offset); }
+.apt-limited-page .entry-content .apt-la-bar + h2 { margin-top: 0; }
+.apt-limited-page .entry-content ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.apt-limited-page .entry-content ul li { display: block; inline-size: 100%; margin: 0; padding: 0; }
+.apt-limited-page .entry-content ul li::before { content: none; }
+.site-main .apt-limited-page .entry-content ul a { display: flex; align-items: center; gap: 10px; box-sizing: border-box; inline-size: 100%; min-block-size: 48px; padding: 8px 14px; border: 1px solid var(--rule-soft); border-radius: 10px; background: var(--paper); color: var(--ink); font-weight: 500; line-height: 1.3; text-decoration: none; transition: border-color 150ms ease-out, background-color 150ms ease-out; }
+.site-main .apt-limited-page .entry-content ul a::before { content: ""; flex: none; inline-size: 20px; block-size: 20px; background: var(--apt-red); -webkit-mask: var(--icon-doc) center/contain no-repeat; mask: var(--icon-doc) center/contain no-repeat; }
+.site-main .apt-limited-page .entry-content ul a:hover { border-color: var(--apt-blue); background: var(--paper-2); color: var(--apt-blue); }
+.apt-limited-page { --icon-doc: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 3v5h5M9 13h6M9 17h4'/%3E%3C/svg%3E"); }
+.apt-limited-page h2 .apt-la-count { vertical-align: middle; margin-inline-start: 6px; }
+@media (max-width: 599px) {
+  .apt-limited-page .entry-content ul { grid-template-columns: 1fr; gap: 6px; }
+  .site-main .apt-limited-page .entry-content ul a { min-block-size: 44px; }
+}
+
+/* Limited Access: find a document */
+.apt-la-filter { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; order: -2; }
+.apt-la-filter input[type="search"] { flex: 1 1 280px; max-inline-size: 520px; min-block-size: 48px; padding: 0 16px 0 44px; border: 1px solid var(--rule-soft); border-radius: var(--radius-pill); background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a4f5c' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 16px center/18px no-repeat; font: inherit; color: var(--ink); }
+.apt-la-filter input[type="search"]:focus-visible { outline: 2px solid var(--apt-blue); outline-offset: 2px; border-color: var(--apt-blue); }
+.apt-la-none { margin: 0; font-weight: 600; color: var(--ink-2); }
+.apt-limited-page [hidden], .apt-la-bar [hidden] { display: none !important; }
+
+/* ---------- Members page (modules/members.php) ---------- */
+.apt-mem-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 28px; align-items: start; }
+@media (max-width: 899.98px) { .apt-mem-two { grid-template-columns: 1fr; } }
+.apt-mem-card { padding: 24px; margin: 0 0 24px; border: 1px solid var(--rule-soft); border-radius: var(--radius-tile); background: var(--paper); }
+.apt-mem-card.is-soft { background: var(--paper-2); border-color: transparent; }
+.apt-mem-card h2 { margin: 0 0 14px; font-size: 1.3rem; }
+.apt-mem-card :is(label) { display: block; margin: 12px 0 6px; font-size: 0.85rem; font-weight: 600; color: var(--ink-2); }
+.apt-mem-card :is(input[type=text], input[type=email], input[type=password], input:not([type]), textarea) {
+	width: 100%; min-height: 46px; padding: 10px 14px; border: 1px solid #767676; border-radius: 10px;
+	background: var(--paper); color: var(--ink); font: inherit; font-size: max(1rem, 1em);
+}
+.apt-mem-card form p, .apt-mem-card #loginform p { margin: 0 0 4px; }
+.apt-mem-card .login-remember label { display: flex; align-items: center; gap: 8px; font-weight: 500; color: var(--ink); }
+.apt-mem-btn, .apt-mem-card #wp-submit {
+	display: inline-flex; align-items: center; min-height: 48px; margin-top: 12px; padding: 0 28px;
+	border: 0; border-radius: var(--radius-pill); background: var(--ink); color: var(--paper) !important;
+	font: inherit; font-weight: 600; text-decoration: none !important; cursor: pointer;
+}
+.apt-mem-btn:hover, .apt-mem-card #wp-submit:hover { background: var(--apt-blue); }
+.apt-mem-btn.is-small { min-height: 36px; margin: 0 0 0 8px; padding: 0 16px; }
+.apt-mem-forgot { margin: 12px 0 0; font-size: 0.9rem; }
+.apt-mem-privacy { margin: 12px 0 0; font-size: 0.8rem; color: var(--ink-3); }
+.apt-mem-hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.apt-mem-notice { margin: 0 0 20px; padding: 12px 16px; border-left: 4px solid var(--apt-blue); border-radius: 8px; background: var(--paper-2); font-weight: 500; }
+.apt-mem-notice.is-ok { border-left-color: #00a32a; }
+.apt-mem-notice.is-error { border-left-color: var(--apt-red); }
+.apt-mem-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 20px; margin: 0 0 20px; }
+.apt-mem-head p { margin: 0; }
+.apt-mem-docs { margin: 0; padding-left: 1.2em; }
+.apt-mem-docs li { margin: 6px 0; }
+
+/* ---------- Agreed Language finder (modules/agreed-language.php) ---------- */
+.apt-alf-lead { color: var(--ink-2); margin: 0 0 14px; }
+.site-main:not(.front-main) .entry-content form.apt-alf-form { max-width: none; margin: 0; } /* not the 28rem login-form width */
+.apt-alf-form { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto; gap: 10px 12px; align-items: end; padding: 16px; border-radius: var(--radius-tile); background: var(--paper-2); }
+.apt-alf-form p { margin: 0; }
+.apt-alf-form select { width: 100%; min-height: 46px; padding: 0 10px; border: 1px solid #767676; border-radius: 10px; background: var(--paper); font: inherit; }
+.apt-alf-form .apt-mem-btn { margin-top: 0; }
+.apt-alf-lim { grid-column: 1 / -1; }
+.apt-alf-lim label { display: flex !important; align-items: center; gap: 8px; margin: 0 !important; font-weight: 500 !important; color: var(--ink) !important; }
+@media (max-width: 899.98px) { .apt-alf-form { grid-template-columns: 1fr 1fr; } .apt-alf-q { grid-column: 1 / -1; } }
+.apt-alf-cols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; margin-top: 18px; }
+@media (max-width: 899.98px) { .apt-alf-cols { grid-template-columns: 1fr; } }
+.apt-alf-count { color: var(--ink-2); margin: 0 0 8px; }
+.apt-alf-hit { padding: 16px 0; border-top: 1px solid var(--rule-soft); }
+.apt-alf-hit blockquote { margin: 0 0 8px; padding: 0 0 0 14px; border-left: 3px solid var(--apt-blue); line-height: 1.65; color: var(--ink); }
+.apt-alf-hit.is-limited blockquote { border-left-color: var(--apt-maroon); }
+.apt-alf-hit mark { background: rgba(251, 243, 21, 0.6); padding: 0 2px; border-radius: 2px; color: inherit; }
+.apt-alf-src { margin: 0; font-size: 0.85rem; color: var(--ink-2); }
+.apt-alf-src strong { color: var(--ink); }
+.apt-alf-level { display: inline-block; padding: 1px 8px; border-radius: 999px; background: rgba(11, 61, 145, 0.08); color: var(--apt-blue); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.apt-alf-hit.is-limited .apt-alf-level { background: rgba(152, 41, 75, 0.1); color: var(--apt-maroon); }
+.apt-alf-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.site-main .apt-alf-btn { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--ink); border-radius: 999px; background: var(--ink); color: var(--paper); font: inherit; font-size: 0.85rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+.site-main .apt-alf-btn.is-ghost { background: var(--paper); color: var(--ink); border-color: var(--rule-soft); }
+.apt-alf-box { padding: 16px 18px; margin-bottom: 16px; border-radius: var(--radius-tile); background: var(--paper-2); }
+.apt-alf-box h3 { margin: 0 0 10px; font-size: 1rem; }
+.apt-alf-variants { list-style: none; margin: 0 0 12px; padding: 0; }
+.apt-alf-variants li { display: grid; grid-template-columns: 1fr auto; padding: 7px 0; border-top: 1px solid var(--rule-soft); font-size: 0.88rem; }
+.apt-alf-n { font-weight: 700; }
+.apt-alf-yrs { grid-column: 1 / -1; color: var(--ink-3); font-size: 0.78rem; }
+.apt-alf-bars { display: flex; align-items: flex-end; gap: 3px; height: 86px; border-bottom: 1px solid var(--rule-soft); }
+.apt-alf-bars div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 100%; }
+.apt-alf-bars i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--apt-blue); }
+.apt-alf-bars small { font-size: 0.6rem; color: var(--ink-3); }
+.apt-alf-note { margin: 6px 0 0; font-size: 0.78rem; color: var(--ink-3); }
+.apt-alf-blist { margin: 0 0 10px; padding-left: 1.2em; font-size: 0.85rem; }
+.apt-alf-whole { margin: 0 0 8px; font-size: 0.85rem; }
+.apt-alf-whole summary { cursor: pointer; color: var(--apt-blue); }
+.apt-alf-whole blockquote { margin-top: 8px; color: var(--ink-2); }
+.apt-alf-blist button { border: 0; background: none; color: var(--apt-red); cursor: pointer; font-size: 1rem; }
+
+/* Numbered paragraphs on statement pages: link and highlight (modules/agreed-language.php) */
+.apt-para { position: relative; scroll-margin-top: calc(var(--header-offset) + 16px); }
+.apt-para-link { position: absolute; left: -1.4em; top: 0; padding: 0 4px; color: var(--ink-3) !important; text-decoration: none !important; opacity: 0; transition: opacity 150ms ease-out; }
+.apt-para:hover .apt-para-link, .apt-para-link:focus { opacity: 1; }
+.apt-para:target { background: rgba(251, 243, 21, 0.22); box-shadow: -10px 0 0 rgba(251, 243, 21, 0.22), 10px 0 0 rgba(251, 243, 21, 0.22); border-radius: 4px; }
+@media (max-width: 767.98px) { .apt-para-link { position: static; opacity: 1; margin-right: 4px; } }

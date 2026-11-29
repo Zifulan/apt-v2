@@ -19,7 +19,7 @@
  * Nothing here changes any content; "noindex" pages stay visible to
  * visitors, and Google keeps following their links.
  *
- * @package apt-v2
+ * @package apt-toolkit
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

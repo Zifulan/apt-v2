@@ -22,7 +22,7 @@
  * Files already in the folder are not moved; their links are only rewritten
  * when the page is shown.
  *
- * @package apt-v2
+ * @package apt-toolkit
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -75,7 +75,7 @@ function apt_limited_login_url() {
 
 /* ---------- 1. Refuse direct access to the folder ---------- */
 
-const APT_LIMITED_HTACCESS = "# Added by the apt-v2 theme: Limited Access files are only sent through the\n# theme, to logged-in visitors (see inc/limited-access-files.php).\n<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n\tOrder allow,deny\n\tDeny from all\n</IfModule>\n";
+const APT_LIMITED_HTACCESS = "# Added by the apt-v2 theme: Limited Access files are only sent through the\n# theme, to logged-in visitors (see the APT Toolkit, modules/limited-access-files.php).\n<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n\tOrder allow,deny\n\tDeny from all\n</IfModule>\n";
 
 /** Write the folder's .htaccess if it is missing. Returns true when it is in place. */
 function apt_limited_write_htaccess() {
@@ -155,7 +155,7 @@ add_action( 'init', function () {
 		exit;
 	}
 	// Signed in, but is the account allowed? (Members, editors, administrators;
-	// the shared account until it is switched off: inc/members.php.)
+	// the shared account until it is switched off: modules/members.php.)
 	if ( ! current_user_can( 'apt_read_limited' ) ) {
 		status_header( 403 );
 		wp_die( esc_html__( 'This account does not have access to the Limited Access documents.', 'akseki-vi' ), '', array( 'response' => 403 ) );

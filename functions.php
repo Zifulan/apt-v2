@@ -1815,8 +1815,25 @@ add_action( 'init', function () {
 	}
 }, 99 );
 
-// Limited Access files: only logged-in visitors can open uploads/private/.
-require_once get_template_directory() . '/inc/limited-access-files.php';
+/*
+ * The site's tools are in the APT Toolkit plugin (extras/apt-toolkit/):
+ * Members and Limited Access, the Agreed Language finder, Source watch,
+ * Redirects, Import agenda and the indexing rules. They keep working if the
+ * theme changes. While the plugin isn't installed, the theme runs the same
+ * code from its own copy of that folder, so nothing stops working in between.
+ */
+if ( ! defined( 'APT_TOOLKIT_VERSION' ) ) {
+	if ( is_readable( get_template_directory() . '/extras/apt-toolkit/load.php' ) ) {
+		require_once get_template_directory() . '/extras/apt-toolkit/load.php';
+		apt_toolkit_load( get_template_directory() . '/extras/apt-toolkit', get_template_directory_uri() . '/extras/apt-toolkit' );
+	} else {
+		add_action( 'admin_notices', function () {
+			if ( current_user_can( 'activate_plugins' ) ) {
+				echo '<div class="notice notice-error"><p>' . esc_html__( 'The APT Toolkit plugin is not active: Members, Limited Access, the Agreed Language finder, Source watch, Redirects and Import agenda are off. Install and activate it under Plugins.', 'akseki-vi' ) . '</p></div>';
+			}
+		} );
+	}
+}
 // Posts → Categories: a "Theme" dropdown that edits the theme pages' tpc_topics.
 require_once get_template_directory() . '/inc/category-themes.php';
 // Post edit screen: a "Statement settings" box for the special tags (SM_, SC_, hasnocontent …).
@@ -1828,18 +1845,6 @@ require_once get_template_directory() . '/inc/site-tweaks.php';
 require_once get_template_directory() . '/inc/news-page.php';
 // Appearance → Home page content: About text, figures, cooperation cards, contact.
 require_once get_template_directory() . '/inc/home-content.php';
-// Posts → Source watch: new ASEAN Plus Three items on asean.org and other feeds.
-require_once get_template_directory() . '/inc/source-watch.php';
-// Keep thin automatic pages (tags, feeds, shortlinks…) out of Google.
-require_once get_template_directory() . '/inc/indexing.php';
-// Tools → Redirects: old and duplicate addresses, and a log of 404s.
-require_once get_template_directory() . '/inc/redirects.php';
-// Posts → Import agenda: the notional calendar (Excel) into pending agenda entries; Locations get a Country field.
-require_once get_template_directory() . '/inc/agenda-import.php';
-// Members: individual Limited Access accounts, requests and approval, access log.
-require_once get_template_directory() . '/inc/members.php';
-// Agreed Language finder (in the Members page) and its paragraph index.
-require_once get_template_directory() . '/inc/agreed-language.php';
 
 /*
  * Search results: sort by relevance (default), newest or oldest (?sort=).

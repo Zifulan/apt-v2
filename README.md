@@ -17,6 +17,25 @@ ASEAN-Korea Cooperation Fund site, in the official ASEAN colours.
 3. On staging copies add `define( 'WP_ENVIRONMENT_TYPE', 'staging' );` to
    `wp-config.php` so test visits are not sent to the live Google Analytics.
 
+## APT Toolkit (the site's tools, as a plugin)
+
+The tools built for this site live in one plugin, `extras/apt-toolkit/`, so
+they keep working if the theme is ever replaced: Members and Limited Access,
+the Agreed Language finder (with its own copy of the PDF reader), Source
+watch, Redirects, Import agenda and the indexing rules. The theme keeps what
+is about how pages look (News page, search, archives, cards, the home page
+and its content screen, Content check).
+
+- **Install:** zip the `extras/apt-toolkit` folder (the zip must contain the
+  `apt-toolkit/` folder), then Plugins → Add New → Upload Plugin → Activate.
+- **Order doesn't matter.** While the plugin isn't active, the theme runs the
+  same code from its own copy of the folder. When the plugin is active, the
+  theme leaves the tools to it. A plugin next to an older theme that still
+  carries a module skips that module instead of loading it twice.
+- **Data stays where it is:** settings, members, the access log, the
+  paragraph index and the redirects are in the database and carry on.
+- Details: `extras/apt-toolkit/README.md`.
+
 ## Where things are
 
 | Path | What |
@@ -28,6 +47,7 @@ ASEAN-Korea Cooperation Fund site, in the official ASEAN colours.
 | `functions.php` | Enqueues, helpers, summit count (`apt_get_summit_count`), pillar quotes (`apt_pillar_quotes`, `apt_statement_quote`) |
 | `header.php`, `template-parts/search-form.php` | Search dialog (native `<dialog>`) and the shared search form |
 | `search.php`, `template-parts/search-result.php` | Search results page |
+| `extras/apt-toolkit/` | **APT Toolkit plugin**: Members and Limited Access, the Agreed Language finder, Source watch, Redirects, Import agenda, indexing rules (see **APT Toolkit** above) |
 | `extras/apt-pdf-search/` | Separate plugin: search inside statement PDFs (see **Search** below) |
 | `extras/apt-link-checker/` | Separate plugin: lists broken links, missing files and broken PDFs (Tools → Link checker). See its README |
 | `extras/apt-mail/` | Separate plugin: sends the site's email through Gmail; new-post notification recipients (Settings → Email). See its README |
@@ -140,7 +160,7 @@ pages.
 
 Limited Access documents are stored in `wp-content/uploads/private/` (uploaded
 there by hand, not through the Media Library). They only open for logged-in
-visitors (`inc/limited-access-files.php`):
+visitors (`extras/apt-toolkit/modules/limited-access-files.php`):
 
 - The folder gets a `.htaccess` that refuses direct requests, so old or shared
   file addresses stop working (written on the next admin page load).
@@ -187,7 +207,7 @@ Cache so the change shows at once.
 
 ## Source watch (Posts → Source watch)
 
-`inc/source-watch.php`: finds new ASEAN Plus Three items on other sites,
+`extras/apt-toolkit/modules/source-watch.php`: finds new ASEAN Plus Three items on other sites,
 twice a day (WP-Cron), from RSS feeds. Default feed: asean.org's search for
 "ASEAN Plus Three", newest first. Add any other feed; for sites without one,
 a Google Alert set to "Deliver to: RSS feed".
@@ -215,7 +235,7 @@ Options: `apt_sw_settings`, `apt_sw_items`, `apt_sw_feeds`, `apt_sw_last`,
 
 ## Redirects (Tools → Redirects)
 
-`inc/redirects.php`: send old or duplicate addresses to the right page.
+`extras/apt-toolkit/modules/redirects.php`: send old or duplicate addresses to the right page.
 
 - **Types:** 301 (moved for good; Google moves the page's standing to the new
   address), 302 (temporary), 410 (gone for good, no replacement).
@@ -236,7 +256,7 @@ Options: `apt_redirects`, `apt_404_log`.
 
 ## Import agenda (Posts → Import agenda)
 
-`inc/agenda-import.php`: turns the ASEAN notional calendar (Excel) into
+`extras/apt-toolkit/modules/agenda-import.php`: turns the ASEAN notional calendar (Excel) into
 agenda entries.
 
 - Upload the .xlsx (or a CSV). The visible sheet is read (older revisions are
@@ -262,7 +282,7 @@ venue ("Hakone, Japan") when it creates a new city.
 
 ## Members (Users → Members)
 
-`inc/members.php`: individual accounts for the Limited Access documents,
+`extras/apt-toolkit/modules/members.php`: individual accounts for the Limited Access documents,
 replacing the one shared password, with an access log.
 
 - **Role "APT Member":** can read the Limited Access pages and files, nothing
@@ -288,13 +308,13 @@ replacing the one shared password, with an access log.
   (default `/limited-access-documents-2/`). Members skip any old page
   password on Limited Access pages, and those titles show without
   "Protected:".
-- The file gate (`inc/limited-access-files.php`) now checks the permission,
+- The file gate (`extras/apt-toolkit/modules/limited-access-files.php`) now checks the permission,
   not just "signed in", and writes the log; signed-out visitors are sent to
   the Members page.
 
 ## Agreed Language finder (Members page)
 
-`inc/agreed-language.php`: finds wording already agreed in ASEAN Plus Three
+`extras/apt-toolkit/modules/agreed-language.php`: finds wording already agreed in ASEAN Plus Three
 texts, paragraph by paragraph, for signed-in members.
 
 - **Index** (own table `wp_apt_paragraphs`): every published post's text and
@@ -395,7 +415,7 @@ rather than duplicating it (`functions.php`, section "SEO"):
   isn't installed, the theme prints Open Graph and Twitter tags itself. Pages
   without a featured image use `img/share/apt-share-1200x630.jpg`, generated
   from the site's colours and the flag line-up.
-- **Thin pages kept out of Google** (`inc/indexing.php`, from the Search
+- **Thin pages kept out of Google** (`extras/apt-toolkit/modules/indexing.php`, from the Search
   Console exports of 27 November 2026):
   - tag archives (the special SM_/SC_ tags), author archives and the
     `/category-descriptors/` pages: `noindex, follow`, and left out of the

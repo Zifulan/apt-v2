@@ -4,7 +4,7 @@
  * password, with an access log.
  *
  * - Role "APT Member" (apt_member): can read the Limited Access pages and
- *   files, nothing else (no admin area: inc/site-tweaks.php).
+ *   files, nothing else (no admin area: the theme's inc/site-tweaks.php).
  * - Permission "apt_read_limited": APT Members, Editors and Administrators.
  *   During the transition, also any account that can read private pages
  *   (the shared Limited Access account), until it is switched off in
@@ -18,7 +18,7 @@
  * - Access log: every Limited Access file sent (member, file, time, IP with
  *   the last part removed), in its own table; kept for 2 years; CSV export.
  *
- * @package apt-v2
+ * @package apt-toolkit
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

@@ -11,14 +11,14 @@
  * short batches (Users → Members → Agreed Language) and kept up to date when
  * posts are saved:
  * - every published post's text, split at paragraphs, list items and headings;
- * - the PDFs each post links to (the files the APT PDF Search plugin finds),
+ * - the PDFs stored on this site that each post links to (apt_alf_find_pdfs),
  *   page by page, with the page number;
  * - the Limited Access PDFs linked from the Limited Access pages, marked
  *   "limited" and shown to members only.
- * PDFs are read with the PDF reader bundled in the APT PDF Search plugin
- * (smalot/pdfparser); without that plugin only the posts' own text is indexed.
+ * PDFs are read with the PDF reader bundled in this toolkit (lib/:
+ * smalot/pdfparser); the APT PDF Search plugin is not needed.
  *
- * @package apt-v2
+ * @package apt-toolkit
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -65,7 +65,7 @@ add_action( 'init', function () {
 
 /* ---------- Reading texts into paragraphs ---------- */
 
-/** Load the PDF reader bundled in the APT PDF Search plugin. */
+/** Whether the PDF reader is available (bundled in lib/; else the APT PDF Search plugin's copy). */
 function apt_alf_pdf_reader_ready() {
 	if ( class_exists( '\Smalot\PdfParser\Parser' ) ) {
 		return true;
@@ -78,6 +78,71 @@ function apt_alf_pdf_reader_ready() {
 		}
 	}
 	return class_exists( '\Smalot\PdfParser\Parser' );
+}
+
+/**
+ * The public PDFs a post links to that are stored on this site:
+ * [ address => file path ]. The same files the APT PDF Search plugin reads
+ * (its own function is used when it is active): links to .pdf files,
+ * file/PDF blocks and PDFs uploaded to the post; never files in the Limited
+ * Access folder or with "limited" in their path.
+ */
+function apt_alf_find_pdfs( $post ) {
+	if ( function_exists( 'apt_pdf_search_find_pdfs' ) ) {
+		return (array) apt_pdf_search_find_pdfs( $post );
+	}
+	$post = get_post( $post );
+	if ( ! $post ) {
+		return array();
+	}
+	$content = html_entity_decode( str_replace( '\\/', '/', (string) $post->post_content ), ENT_QUOTES, 'UTF-8' );
+	$urls    = array();
+	if ( preg_match_all( '#(?:https?:)?//[^\s"\'<>\[\]()]+?\.pdf(?=[\s"\'<>\[\]()?\#&]|$)#i', $content, $m ) ) {
+		$urls = array_merge( $urls, $m[0] );
+	}
+	if ( preg_match_all( '#(?<=["\'=\s(])/(?!/)[^\s"\'<>\[\]()]+?\.pdf(?=[\s"\'<>\[\]()?\#&]|$)#i', $content, $m ) ) {
+		$urls = array_merge( $urls, $m[0] );
+	}
+	if ( preg_match_all( '#<!-- wp:[\w/-]*(?:file|pdf)[\w/-]* (\{.*?\}) #i', $content, $m ) ) {
+		foreach ( $m[1] as $json ) {
+			$attrs = json_decode( $json, true );
+			if ( ! empty( $attrs['id'] ) && 'application/pdf' === get_post_mime_type( (int) $attrs['id'] ) ) {
+				$urls[] = wp_get_attachment_url( (int) $attrs['id'] );
+			}
+		}
+	}
+	foreach ( get_attached_media( 'application/pdf', $post->ID ) as $attachment ) {
+		$urls[] = wp_get_attachment_url( $attachment->ID );
+	}
+
+	$uploads   = wp_upload_dir( null, false );
+	$base_path = wp_parse_url( $uploads['baseurl'], PHP_URL_PATH );
+	$base_dir  = realpath( $uploads['basedir'] );
+	$site_host = preg_replace( '/^www\./i', '', (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+	$excluded  = array( 'limited', '/uploads/' . ( defined( 'APT_LIMITED_FOLDER' ) ? APT_LIMITED_FOLDER : 'private' ) . '/' );
+	$found     = array();
+	foreach ( array_unique( array_filter( array_map( 'strval', $urls ) ) ) as $url ) {
+		$url  = 0 === strpos( $url, '//' ) ? 'https:' . $url : $url;
+		$host = wp_parse_url( $url, PHP_URL_HOST );
+		$path = rawurldecode( (string) wp_parse_url( $url, PHP_URL_PATH ) );
+		if ( '' === $path || ( $host && 0 !== strcasecmp( preg_replace( '/^www\./i', '', $host ), $site_host ) ) ) {
+			continue; // another site's PDF
+		}
+		if ( ! $base_path || 0 !== strpos( $path, $base_path . '/' ) ) {
+			continue;
+		}
+		foreach ( $excluded as $word ) {
+			if ( false !== stripos( $path, $word ) ) {
+				continue 2;
+			}
+		}
+		$file = realpath( $uploads['basedir'] . substr( $path, strlen( $base_path ) ) );
+		if ( ! $file || ! $base_dir || 0 !== strpos( $file, $base_dir . DIRECTORY_SEPARATOR ) || ! is_file( $file ) ) {
+			continue; // must exist and stay inside the uploads folder
+		}
+		$found[ $url ] = $file;
+	}
+	return $found;
 }
 
 /** The text of each page of a PDF: [ page number => text ], or [] if unreadable. */
@@ -333,13 +398,11 @@ function apt_alf_index_post( $post_id ) {
 		}
 	};
 	// PDFs first: their paragraphs come with a page number.
-	if ( function_exists( 'apt_pdf_search_find_pdfs' ) ) {
-		$up = wp_upload_dir( null, false );
-		foreach ( apt_pdf_search_find_pdfs( $post ) as $url => $file ) {
-			$rel = ltrim( substr( $file, strlen( realpath( $up['basedir'] ) ) ), '/\\' );
-			foreach ( apt_alf_number( apt_alf_pdf_paragraphs( apt_alf_pdf_pages( $file ) ) ) as $p ) {
-				$add( 'pdf', $rel, $p[0], $p[1], $p[2], $p[3] );
-			}
+	$up = wp_upload_dir( null, false );
+	foreach ( apt_alf_find_pdfs( $post ) as $url => $file ) {
+		$rel = ltrim( substr( $file, strlen( realpath( $up['basedir'] ) ) ), '/\\' );
+		foreach ( apt_alf_number( apt_alf_pdf_paragraphs( apt_alf_pdf_pages( $file ) ) ) as $p ) {
+			$add( 'pdf', $rel, $p[0], $p[1], $p[2], $p[3] );
 		}
 	}
 	foreach ( apt_alf_number( apt_alf_html_paragraphs( $post->post_content ) ) as $p ) {

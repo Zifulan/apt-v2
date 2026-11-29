@@ -23,7 +23,7 @@
  * Data: options apt_sw_settings, apt_sw_items (not autoloaded),
  * apt_sw_feeds (status of each feed) and apt_sw_new_count (for the menu).
  *
- * @package apt-v2
+ * @package apt-toolkit
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -285,14 +285,11 @@ function apt_sw_check( $send_email = true ) {
 }
 add_action( APT_SW_CRON, 'apt_sw_check' );
 
-// Twice a day; removed again if the theme is switched off.
+// Twice a day; removed again when the toolkit is switched off (load.php).
 add_action( 'init', function () {
 	if ( ! wp_next_scheduled( APT_SW_CRON ) ) {
 		wp_schedule_event( time() + 300, 'twicedaily', APT_SW_CRON );
 	}
-} );
-add_action( 'switch_theme', function () {
-	wp_clear_scheduled_hook( APT_SW_CRON );
 } );
 
 /** The email about new items. */

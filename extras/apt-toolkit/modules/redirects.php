@@ -19,7 +19,7 @@
  *
  * Options: apt_redirects (list), apt_404_log (not autoloaded).
  *
- * @package apt-v2
+ * @package apt-toolkit
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
