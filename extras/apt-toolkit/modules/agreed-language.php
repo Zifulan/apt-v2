@@ -145,8 +145,66 @@ function apt_alf_find_pdfs( $post ) {
 	return $found;
 }
 
-/** The text of each page of a PDF: [ page number => text ], or [] if unreadable. */
-function apt_alf_pdf_pages( $file ) {
+/**
+ * Text as valid UTF-8. PDFs sometimes give broken characters, and the text
+ * functions (preg_* with /u) fail on them; broken bytes become "?".
+ */
+function apt_alf_utf8( $text ) {
+	$text = (string) $text;
+	if ( '' === $text || preg_match( '//u', $text ) ) {
+		return $text;
+	}
+	if ( function_exists( 'mb_convert_encoding' ) ) {
+		$prev = ini_get( 'mbstring.substitute_character' );
+		ini_set( 'mbstring.substitute_character', '63' ); // phpcs:ignore WordPress.PHP.IniSet -- "?" for broken bytes
+		$text = mb_convert_encoding( $text, 'UTF-8', 'UTF-8' );
+		ini_set( 'mbstring.substitute_character', (string) $prev ); // phpcs:ignore WordPress.PHP.IniSet
+	}
+	return preg_match( '//u', $text ) ? $text : (string) wp_check_invalid_utf8( $text, true );
+}
+
+/**
+ * The text of each page of a PDF with pdftotext (a program on some servers):
+ * much lighter than the PHP reader, used for PDFs that were too heavy for it.
+ * [] when pdftotext isn't available.
+ */
+function apt_alf_pdftotext_pages( $file ) {
+	if ( ! function_exists( 'exec' ) || in_array( 'exec', array_map( 'trim', explode( ',', (string) ini_get( 'disable_functions' ) ) ), true ) ) {
+		return array();
+	}
+	$bin = '';
+	foreach ( array( '/usr/bin/pdftotext', '/usr/local/bin/pdftotext' ) as $candidate ) {
+		if ( @is_executable( $candidate ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors -- open_basedir
+			$bin = $candidate;
+			break;
+		}
+	}
+	if ( '' === $bin ) {
+		return array();
+	}
+	$out  = array();
+	$code = 1;
+	@exec( escapeshellarg( $bin ) . ' -enc UTF-8 -q ' . escapeshellarg( $file ) . ' - 2>/dev/null', $out, $code ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+	if ( 0 !== $code ) {
+		return array();
+	}
+	$pages = array();
+	foreach ( explode( "\f", implode( "\n", $out ) ) as $i => $t ) { // pages end with a form feed
+		if ( '' !== trim( $t ) ) {
+			$pages[ $i + 1 ] = apt_alf_utf8( $t );
+		}
+	}
+	return $pages;
+}
+
+/**
+ * The text of each page of a PDF: [ page number => text ], or [] if unreadable.
+ * $light: only with pdftotext (for PDFs the PHP reader couldn't finish).
+ */
+function apt_alf_pdf_pages( $file, $light = false ) {
+	if ( $light ) {
+		return is_readable( $file ) ? apt_alf_pdftotext_pages( $file ) : array();
+	}
 	if ( ! apt_alf_pdf_reader_ready() || ! is_readable( $file ) || filesize( $file ) > 8 * MB_IN_BYTES ) {
 		return array(); // very large PDFs (usually scans or photo-heavy) are skipped
 	}
@@ -175,7 +233,7 @@ function apt_alf_pdf_pages( $file ) {
 		$pdf    = $parser->parseFile( $file );
 		$pages = array();
 		foreach ( $pdf->getPages() as $i => $page ) {
-			$pages[ $i + 1 ] = (string) $page->getText();
+			$pages[ $i + 1 ] = apt_alf_utf8( $page->getText() );
 		}
 		return $pages;
 	} catch ( \Throwable $e ) {
@@ -202,7 +260,7 @@ function apt_alf_pdf_paragraphs( $pages ) {
 	// Lines that repeat on half the pages or more are headers/footers.
 	$seen = array();
 	foreach ( $pages as $t ) {
-		foreach ( array_unique( array_map( 'trim', preg_split( '/\R/u', $t ) ) ) as $l ) {
+		foreach ( array_unique( array_map( 'trim', (array) preg_split( '/\R/u', apt_alf_utf8( $t ) ) ) ) as $l ) {
 			if ( '' !== $l ) {
 				$seen[ $l ] = ( isset( $seen[ $l ] ) ? $seen[ $l ] : 0 ) + 1;
 			}
@@ -213,7 +271,7 @@ function apt_alf_pdf_paragraphs( $pages ) {
 	$paras = array();
 	foreach ( $pages as $pno => $t ) {
 		$lines = array();
-		foreach ( preg_split( '/\R/u', str_replace( "\t", ' ', $t ) ) as $l ) {
+		foreach ( (array) preg_split( '/\R/u', str_replace( "\t", ' ', apt_alf_utf8( $t ) ) ) as $l ) {
 			$l = rtrim( preg_replace( '/[ \x{00A0}]+/u', ' ', $l ) );
 			$tl = trim( $l );
 			if ( '' !== $tl && ( ( isset( $seen[ $tl ] ) && $seen[ $tl ] >= $repeat ) || preg_match( '/^(page\s*)?\d{1,3}(\s*(of|\/)\s*\d{1,3})?$/i', $tl ) || preg_match( '/^(final|draft|adopted)$/i', $tl ) ) ) {
@@ -270,7 +328,7 @@ function apt_alf_pdf_paragraphs( $pages ) {
 
 /** Paragraphs of a post's own text (HTML): paragraphs, list items, table cells, headings. */
 function apt_alf_html_paragraphs( $html ) {
-	$html = strip_shortcodes( (string) $html );
+	$html = apt_alf_utf8( strip_shortcodes( (string) $html ) );
 	$html = preg_replace( '#<(script|style)\b.*?</\1>#is', '', $html );
 	$html = preg_replace( '#</?(p|li|h[1-6]|td|th|blockquote|div|br|tr)\b[^>]*>#i', "\n\n", $html );
 	$text = html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES, 'UTF-8' );
@@ -365,8 +423,11 @@ function apt_alf_store( $where, $rows ) {
 	}
 }
 
-/** Index one published post: its text and its PDFs. */
-function apt_alf_index_post( $post_id ) {
+/**
+ * Index one published post: its text and its PDFs. $light: PDFs only through
+ * pdftotext, else skipped (a retry after the PHP reader couldn't finish).
+ */
+function apt_alf_index_post( $post_id, $light = false ) {
 	$post = get_post( $post_id );
 	if ( ! $post || 'post' !== $post->post_type || 'publish' !== $post->post_status || '' !== $post->post_password ) {
 		apt_alf_store( array( 'post_id' => (int) $post_id, 'limited' => 0 ), array() );
@@ -401,7 +462,7 @@ function apt_alf_index_post( $post_id ) {
 	$up = wp_upload_dir( null, false );
 	foreach ( apt_alf_find_pdfs( $post ) as $url => $file ) {
 		$rel = ltrim( substr( $file, strlen( realpath( $up['basedir'] ) ) ), '/\\' );
-		foreach ( apt_alf_number( apt_alf_pdf_paragraphs( apt_alf_pdf_pages( $file ) ) ) as $p ) {
+		foreach ( apt_alf_number( apt_alf_pdf_paragraphs( apt_alf_pdf_pages( $file, $light ) ) ) as $p ) {
 			$add( 'pdf', $rel, $p[0], $p[1], $p[2], $p[3] );
 		}
 	}
@@ -412,9 +473,11 @@ function apt_alf_index_post( $post_id ) {
 }
 
 /**
- * The Limited Access PDFs: [ relative path => [ title, section, year ] ],
- * from links on the Limited Access pages (link text as the title, the heading
- * above as the section).
+ * The Limited Access PDFs: [ key => [ title, section, year ] ], from links on
+ * the Limited Access pages (link text as the title, the heading above as the
+ * section). Key: the path inside the protected folder ("aptwg/x.pdf"), or
+ * "u:" + the path inside uploads ("u:2021/05/x.pdf") for a PDF that hasn't
+ * been moved into the folder yet (Media → Limited Access files).
  */
 function apt_alf_limited_files() {
 	if ( ! function_exists( 'apt_limited_dir' ) ) {
@@ -431,8 +494,17 @@ function apt_alf_limited_files() {
 				$section = trim( html_entity_decode( wp_strip_all_tags( $h[1] ), ENT_QUOTES, 'UTF-8' ) );
 				continue;
 			}
-			if ( ! preg_match_all( '#<a\s[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>#is', $chunk, $links, PREG_SET_ORDER ) ) {
-				continue;
+			// Links, and PDF shortcodes or embeds ([pdf-embedder url="…"]): the
+			// shortcode's own title, else the heading above it, names it.
+			$links = array();
+			if ( preg_match_all( '#<a\s[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>#is', $chunk, $m, PREG_SET_ORDER ) ) {
+				$links = $m;
+			}
+			if ( preg_match_all( '#\[[\w-]+\s[^\]]*\burl=["\']([^"\']+\.pdf)["\'][^\]]*\]|<(?:iframe|embed|object)\s[^>]*(?:src|data)=["\']([^"\']+\.pdf)[^"\']*["\']#i', $chunk, $m, PREG_SET_ORDER ) ) {
+				foreach ( $m as $x ) {
+					$t       = preg_match( '#\btitle=["\']([^"\']+)["\']#i', $x[0], $tt ) ? $tt[1] : $section;
+					$links[] = array( $x[0], '' !== $x[1] ? $x[1] : $x[2], $t );
+				}
 			}
 			foreach ( $links as $l ) {
 				$href = html_entity_decode( $l[1] );
@@ -441,11 +513,20 @@ function apt_alf_limited_files() {
 					$rel = rawurldecode( $g[1] );
 				} elseif ( preg_match( '#/uploads/' . preg_quote( APT_LIMITED_FOLDER, '#' ) . '/([^?\#]+)#', $href, $g ) ) {
 					$rel = rawurldecode( $g[1] );
+				} elseif ( function_exists( 'apt_limited_rel_from_url' ) ) {
+					$host = wp_parse_url( $href, PHP_URL_HOST );
+					$u    = apt_limited_rel_from_url( $href ); // elsewhere in uploads, on this site
+					if ( null !== $u && ( ! $host || 0 === strcasecmp( preg_replace( '/^www\./i', '', $host ), preg_replace( '/^www\./i', '', (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) ) ) ) {
+						$rel = 'u:' . $u;
+					}
 				}
 				if ( '' === $rel || false !== strpos( $rel, '..' ) || ! preg_match( '/\.pdf$/i', $rel ) ) {
 					continue;
 				}
 				$title = trim( html_entity_decode( wp_strip_all_tags( $l[2] ), ENT_QUOTES, 'UTF-8' ) );
+				if ( '' === $title ) {
+					$title = '' !== $section ? $section : basename( $rel );
+				}
 				$year  = preg_match( '/\b(19|20)\d\d\b/', $title . ' ' . $rel, $y ) ? (int) $y[0] : 0;
 				$files[ $rel ] = array( $title, $section, $year );
 			}
@@ -456,7 +537,11 @@ function apt_alf_limited_files() {
 
 /** Index one Limited Access PDF. */
 function apt_alf_index_limited( $rel, $info ) {
-	$file = apt_limited_dir() . '/' . $rel;
+	$file = apt_alf_limited_path( $rel );
+	if ( '' === $file ) {
+		apt_alf_store( array( 'file' => $rel, 'limited' => 1 ), array() );
+		return;
+	}
 	$rows = array();
 	$seen = array();
 	$pos  = 0;
@@ -476,6 +561,27 @@ function apt_alf_index_limited( $rel, $info ) {
 		}
 	}
 	apt_alf_store( array( 'file' => $rel, 'limited' => 1 ), $rows );
+}
+
+/** The file of a Limited Access key (see apt_alf_limited_files()), or '' if missing. */
+function apt_alf_limited_path( $rel ) {
+	if ( 0 === strpos( $rel, 'u:' ) ) {
+		$base = realpath( wp_upload_dir( null, false )['basedir'] );
+		$file = realpath( wp_upload_dir( null, false )['basedir'] . '/' . substr( $rel, 2 ) );
+	} else {
+		$base = realpath( apt_limited_dir() );
+		$file = realpath( apt_limited_dir() . '/' . $rel );
+	}
+	return ( $base && $file && is_file( $file ) && 0 === strpos( $file, $base . DIRECTORY_SEPARATOR ) ) ? $file : '';
+}
+
+/** Where a Limited Access document opens: through the members' gate, or its own address while not yet moved. */
+function apt_alf_limited_url( $rel ) {
+	if ( 0 === strpos( $rel, 'u:' ) ) {
+		$up = wp_upload_dir( null, false );
+		return trailingslashit( $up['baseurl'] ) . implode( '/', array_map( 'rawurlencode', explode( '/', substr( $rel, 2 ) ) ) );
+	}
+	return function_exists( 'apt_limited_gate_url' ) ? apt_limited_gate_url( $rel ) : '';
 }
 
 /** Queue work: 'all', a post ID, or 'limited'. */
@@ -505,16 +611,22 @@ function apt_alf_item_label( $item ) {
 	if ( is_array( $item ) && 'L' === $item[0] ) {
 		return 'Limited Access: ' . $item[1];
 	}
+	if ( is_array( $item ) && 'T' === $item[0] ) {
+		$item = (int) $item[1];
+	}
 	if ( is_numeric( $item ) ) {
-		return get_the_title( (int) $item ) . ' (post ' . (int) $item . ')';
+		return html_entity_decode( wp_strip_all_tags( get_the_title( (int) $item ) ), ENT_QUOTES, 'UTF-8' ) . ' (post ' . (int) $item . ')';
 	}
 	return (string) $item;
 }
 
 /** Note an item that could not be read; it is skipped, not retried. */
 function apt_alf_skip( $item, $why ) {
-	$s   = (array) get_option( 'apt_alf_skipped', array() );
-	$s[] = array( 'item' => apt_alf_item_label( $item ), 'why' => $why, 'time' => time() );
+	$label = apt_alf_item_label( $item );
+	$s     = array_values( array_filter( (array) get_option( 'apt_alf_skipped', array() ), function ( $x ) use ( $label ) {
+		return ! isset( $x['item'] ) || html_entity_decode( wp_strip_all_tags( $x['item'] ), ENT_QUOTES, 'UTF-8' ) !== wp_strip_all_tags( $label ); // the latest note per document
+	} ) );
+	$s[]   = array( 'item' => $label, 'why' => $why, 'time' => time() );
 	update_option( 'apt_alf_skipped', array_slice( $s, -50 ), false );
 }
 
@@ -534,11 +646,19 @@ function apt_alf_run( $seconds = 8 ) {
 	}
 	$start = microtime( true );
 	$died  = get_option( 'apt_alf_current' );
-	if ( $died ) {
-		apt_alf_skip( $died, 'the server stopped while reading it (too long or too much memory)' );
-		delete_option( 'apt_alf_current' );
-	}
 	$q = (array) get_option( 'apt_alf_queue', array() );
+	if ( $died ) {
+		delete_option( 'apt_alf_current' );
+		if ( is_numeric( $died ) ) {
+			// Once more, lighter: its PDFs through pdftotext if the server has
+			// it, else only the page's own text.
+			array_unshift( $q, array( 'T', (int) $died ) );
+			update_option( 'apt_alf_queue', array_values( $q ), false );
+			apt_alf_skip( $died, 'its PDF was too heavy to read (too long or too much memory); its page text is indexed instead, and the PDF too where the server has pdftotext' );
+		} else {
+			apt_alf_skip( $died, 'the server stopped while reading it (too long or too much memory)' );
+		}
+	}
 	while ( $q && microtime( true ) - $start < $seconds ) {
 		$item = array_shift( $q );
 		update_option( 'apt_alf_queue', array_values( $q ), false ); // saved first
@@ -551,7 +671,11 @@ function apt_alf_run( $seconds = 8 ) {
 			foreach ( array_diff( $known, array_keys( $files ) ) as $gone ) { // no longer linked
 				$wpdb->delete( apt_alf_table(), array( 'file' => $gone, 'limited' => 1 ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			}
+			$public = array_flip( $wpdb->get_col( "SELECT DISTINCT file FROM " . apt_alf_table() . " WHERE limited = 0 AND source = 'pdf'" ) ); // phpcs:ignore WordPress.DB
 			foreach ( $files as $rel => $info ) {
+				if ( 0 === strpos( $rel, 'u:' ) && isset( $public[ substr( $rel, 2 ) ] ) ) {
+					continue; // also a public statement's PDF: already in the index
+				}
 				$q[] = array( 'L', $rel, $info );
 			}
 		} else {
@@ -559,6 +683,8 @@ function apt_alf_run( $seconds = 8 ) {
 			try {
 				if ( is_array( $item ) && 'L' === $item[0] ) {
 					apt_alf_index_limited( $item[1], $item[2] );
+				} elseif ( is_array( $item ) && 'T' === $item[0] ) {
+					apt_alf_index_post( (int) $item[1], true );
 				} else {
 					apt_alf_index_post( (int) $item );
 				}
@@ -708,7 +834,7 @@ function apt_alf_quote_html( $text, $terms ) {
 /** Where a row's document opens (at its page for PDFs). */
 function apt_alf_link( $r ) {
 	if ( 'limited' === $r->source ) {
-		$url = function_exists( 'apt_limited_gate_url' ) ? apt_limited_gate_url( $r->file ) : '';
+		$url = apt_alf_limited_url( $r->file );
 	} elseif ( 'pdf' === $r->source ) {
 		$up  = wp_upload_dir( null, false );
 		$url = trailingslashit( $up['baseurl'] ) . implode( '/', array_map( 'rawurlencode', explode( '/', str_replace( '\\', '/', $r->file ) ) ) );
@@ -913,15 +1039,20 @@ function apt_alf_admin_box() {
 	$last  = (int) get_option( 'apt_alf_last' );
 	$out   = '<h2>' . esc_html__( 'Agreed Language index', 'akseki-vi' ) . '</h2>';
 	if ( ! apt_alf_pdf_reader_ready() ) {
-		$out .= '<div class="notice notice-warning inline"><p>' . esc_html__( 'The APT PDF Search plugin is not active, so PDFs (including the Limited Access documents) are not indexed: only the posts\' own text. Activate it, then "Rebuild".', 'akseki-vi' ) . '</p></div>';
+		$out .= '<div class="notice notice-warning inline"><p>' . esc_html__( 'The PDF reader could not be loaded (APT Toolkit, lib/ folder), so PDFs are not indexed: only the posts\' own text. Upload the plugin again, then "Rebuild".', 'akseki-vi' ) . '</p></div>';
 	}
 	$out .= '<p>' . esc_html( sprintf( /* translators: 1: paragraphs, 2: posts, 3: files */ __( '%1$d paragraphs from %2$d statements and %3$d Limited Access documents.', 'akseki-vi' ), $paras, $docs, $lim ) )
 		. ( $last ? ' ' . esc_html( sprintf( /* translators: %s: date */ __( 'Last worked on %s.', 'akseki-vi' ), wp_date( 'j M Y, H:i', $last ) ) ) : '' ) . '</p>';
-	$skipped = (array) get_option( 'apt_alf_skipped', array() );
+	$skipped = array();
+	foreach ( (array) get_option( 'apt_alf_skipped', array() ) as $sk ) { // older notes: once per document, no tags
+		$sk['item']                = html_entity_decode( wp_strip_all_tags( (string) $sk['item'] ), ENT_QUOTES, 'UTF-8' );
+		$skipped[ $sk['item'] ]    = $sk;
+	}
+	$skipped = array_values( $skipped );
 	if ( $skipped ) {
 		$out .= '<details><summary>' . esc_html( sprintf( /* translators: %d: count */ _n( '%d document could not be read (skipped)', '%d documents could not be read (skipped)', count( $skipped ), 'akseki-vi' ), count( $skipped ) ) ) . '</summary><ul style="list-style:disc;margin-left:20px">';
 		foreach ( array_reverse( $skipped ) as $sk ) {
-			$out .= '<li>' . esc_html( $sk['item'] ) . ': ' . esc_html( $sk['why'] ) . '</li>';
+			$out .= '<li>' . esc_html( $sk['item'] ) . ': ' . esc_html( $sk['why'] ) . ( ! empty( $sk['time'] ) ? ' <span class="description">(' . esc_html( wp_date( 'j M Y, H:i', (int) $sk['time'] ) ) . ')</span>' : '' ) . '</li>';
 		}
 		$out .= '</ul><p class="description">' . esc_html__( 'Usually very large or scanned PDFs. The rest of the index is not affected.', 'akseki-vi' ) . '</p></details>';
 	}

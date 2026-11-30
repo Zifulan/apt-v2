@@ -138,7 +138,7 @@ function apt_bp_data( $cat_id, $years = 5 ) {
  * [ [ title, section, url ] ], newest first.
  */
 function apt_bp_limited_docs( $cat ) {
-	if ( ! function_exists( 'apt_alf_limited_files' ) || ! function_exists( 'apt_ai_title_keys' ) || ! function_exists( 'apt_limited_gate_url' ) ) {
+	if ( ! function_exists( 'apt_alf_limited_files' ) || ! function_exists( 'apt_ai_title_keys' ) ) {
 		return array();
 	}
 	$want = apt_ai_title_keys( html_entity_decode( $cat->name, ENT_QUOTES, 'UTF-8' ) );
@@ -151,7 +151,7 @@ function apt_bp_limited_docs( $cat ) {
 		list( $title, $section, $year ) = $info;
 		$have = array_merge( apt_ai_title_keys( $title ), apt_ai_title_keys( $section ) );
 		if ( array_intersect( $want, $have ) ) {
-			$out[] = array( $title, $section, apt_limited_gate_url( $rel ), (int) $year );
+			$out[] = array( $title, $section, apt_alf_limited_url( $rel ), (int) $year );
 		}
 	}
 	usort( $out, function ( $a, $b ) { return $b[3] - $a[3]; } );
