@@ -134,3 +134,9 @@
 .apt-para:hover .apt-para-link, .apt-para-link:focus { opacity: 1; }
 .apt-para:target { background: rgba(251, 243, 21, 0.22); box-shadow: -10px 0 0 rgba(251, 243, 21, 0.22), 10px 0 0 rgba(251, 243, 21, 0.22); border-radius: 4px; }
 @media (max-width: 767.98px) { .apt-para-link { position: static; opacity: 1; margin-right: 4px; } }
+
+/* Briefing pack (modules/briefing-pack.php): series, period, button on one row */
+.apt-bp-form { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) auto; }
+.apt-bp-form .apt-mem-btn { white-space: nowrap; }
+@media (max-width: 899.98px) { .apt-bp-form { grid-template-columns: 1fr auto; } }
+@media (max-width: 479.98px) { .apt-bp-form { grid-template-columns: 1fr; } .apt-bp-form .apt-mem-btn { width: 100%; } }

@@ -8,6 +8,7 @@ the theme changes.
 | `limited-access-files.php` | Media → Limited Access files | Files in `uploads/private/` only reach signed-in members; the documents page layout and filter |
 | `members.php` | Users → Members | Individual accounts, requests and approval, the access log (CSV), settings, the `[apt_members]` page |
 | `agreed-language.php` | Users → Members → Agreed Language | The finder in the Members page, its paragraph index, citations per paragraph, the drafting basket and Word download |
+| `briefing-pack.php` | Members page → Briefing pack | One Word file per meeting series: next and last meeting, statements of the last 3/5/10 years with venues and PDFs, the latest statement paragraph by paragraph, related Limited Access documents. Members only; recorded in the access log |
 | `source-watch.php` | Posts → Source watch | New ASEAN Plus Three items from feeds (e.g. Google Alerts), drafts with "Secretary-General" flagged |
 | `redirects.php` | Tools → Redirects | 301/302/410 redirects and the 404 log |
 | `agenda-import.php` | Posts → Import agenda; Locations | The notional calendar (Excel) into pending agenda entries; a Country field for locations |

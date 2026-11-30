@@ -359,6 +359,7 @@ add_shortcode( 'apt_members', function () {
 
 	return $out . $head
 		. ( function_exists( 'apt_alf_finder_html' ) ? apt_alf_finder_html() : '' )
+		. ( function_exists( 'apt_bp_card_html' ) ? apt_bp_card_html() : '' )
 		. '<section class="apt-mem-card"><h2>' . esc_html__( 'Limited Access documents', 'akseki-vi' ) . '</h2>' . $docs
 		. '<p class="apt-mem-privacy">' . esc_html__( 'These documents are for your official work only. Please don\'t share them outside official channels. Downloads are recorded.', 'akseki-vi' ) . '</p></section>'
 		. $account;

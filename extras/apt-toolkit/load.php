@@ -17,6 +17,7 @@ function apt_toolkit_modules() {
 		'limited-access-files' => 'apt_limited_write_htaccess', // Limited Access files and documents page
 		'members'              => 'apt_mem_docs_page',          // Members: accounts, requests, access log
 		'agreed-language'      => 'apt_alf_run',                // Agreed Language finder and its index
+		'briefing-pack'        => 'apt_bp_data',                // Briefing pack (Members page)
 		'source-watch'         => 'apt_sw_check',               // Posts → Source watch
 		'redirects'            => 'apt_rd_may_write',           // Tools → Redirects and the 404 log
 		'agenda-import'        => 'apt_ai_read_xlsx',           // Posts → Import agenda; Locations: Country

@@ -21,8 +21,8 @@ ASEAN-Korea Cooperation Fund site, in the official ASEAN colours.
 
 The tools built for this site live in one plugin, `extras/apt-toolkit/`, so
 they keep working if the theme is ever replaced: Members and Limited Access,
-the Agreed Language finder (with its own copy of the PDF reader), Source
-watch, Redirects, Import agenda and the indexing rules. The theme keeps what
+the Agreed Language finder (with its own copy of the PDF reader), the
+Briefing pack, Source watch, Redirects, Import agenda and the indexing rules. The theme keeps what
 is about how pages look (News page, search, archives, cards, the home page
 and its content screen, Content check).
 
