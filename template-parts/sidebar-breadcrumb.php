@@ -11,9 +11,9 @@
 		$the_curcat = $args['the_curcat'];
 		$the_curcat_obj = get_category($the_curcat);
 		$idSummitObj = get_category_by_slug('summit-level-statements'); 
-		$Summitid = $idSummitObj->term_id;
+		$Summitid = $idSummitObj ? $idSummitObj->term_id : 0; // 0 if the category does not exist
 		$idObj = get_category_by_slug('cpr-level'); 
-		$cprid = $idObj->term_id;
+		$cprid = $idObj ? $idObj->term_id : 0; // 0 if the category does not exist
 		$ottcat = akseki_get_ott_categories();
 
 		//current category's ancestors
