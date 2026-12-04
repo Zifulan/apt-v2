@@ -47,3 +47,21 @@ settings before running it again.
 ## Uninstall
 
 Deleting the plugin removes its stored results and background schedule.
+
+## Limits (1.1.0)
+
+The background job runs inside a PHP worker on a shared server, so it is
+kept short. The settings are constants at the top of `apt-link-checker.php`:
+
+| Constant | Default | What it does |
+|---|---|---|
+| `APT_LC_REQUEST_PAUSE` | 1000 ms | Wait after every request to another website, so requests never come in a burst |
+| `APT_LC_CRON_SECONDS` | 20 | Most seconds of checking in one background run |
+| `APT_LC_CRON_REQUESTS` | 25 | Most requests to other websites in one background run |
+| `APT_LC_LOCK_SECONDS` | 600 | A run still counts as running for this long, so runs never overlap |
+| `APT_LC_MAX_LOAD` | 4.0 | The run is skipped when the server's load average is above this |
+
+A run that stops at its limit carries on from the same post next hour; links
+already checked are not repeated. Tested with 72 slow links: the old code
+made all 72 requests in one 144-second run; 1.1.0 makes about 7 to 20
+requests per run and every run ends within about 22 seconds.

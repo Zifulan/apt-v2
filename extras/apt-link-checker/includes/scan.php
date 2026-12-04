@@ -116,8 +116,34 @@ function apt_lc_internal_archive_check( $path ) {
 	return array( 'status' => 'warning', 'detail' => 'Could not match this address to published content; open it to check.' );
 }
 
-/** HEAD (then GET if the server rejects HEAD) and classify the answer. */
+/** Number of web requests made to other websites in this PHP run (add with $add, reset with a negative number). */
+function apt_lc_http_calls( $add = 0 ) {
+	static $n = 0;
+	$n = max( 0, $n + (int) $add );
+	return $n;
+}
+
+/** Set (true) or read (null) whether the last scan stopped because its time or request limit was reached. */
+function apt_lc_stopped( $set = null ) {
+	static $stopped = false;
+	if ( null !== $set ) {
+		$stopped = (bool) $set;
+	}
+	return $stopped;
+}
+
+/** One check of another website, followed by a short pause so requests never come in a burst. */
 function apt_lc_http_check( $url ) {
+	$result = apt_lc_http_check_once( $url );
+	apt_lc_http_calls( 1 );
+	if ( APT_LC_REQUEST_PAUSE > 0 ) {
+		usleep( (int) APT_LC_REQUEST_PAUSE * 1000 );
+	}
+	return $result;
+}
+
+/** HEAD (then GET if the server rejects HEAD) and classify the answer. */
+function apt_lc_http_check_once( $url ) {
 	$args = array(
 		'timeout'     => APT_LC_TIMEOUT,
 		'redirection' => 5,
@@ -176,20 +202,30 @@ function apt_lc_post_count() {
  * @param bool $fresh  Re-check addresses already checked in the last week.
  * @return int number of posts scanned
  */
-function apt_lc_scan_batch( $offset, $limit, $fresh = false ) {
+function apt_lc_scan_batch( $offset, $limit, $fresh = false, $deadline = 0, $max_requests = 0 ) {
 	$results = get_option( APT_LC_RESULTS, array() );
 	$results = is_array( $results ) ? $results : array();
 	$ids     = apt_lc_post_ids( $offset, $limit );
 	$now     = time();
+	$done    = 0;
+	apt_lc_stopped( false );
 
 	foreach ( $ids as $post_id ) {
 		$post = get_post( $post_id );
 		if ( ! $post ) {
+			$done++;
 			continue;
 		}
 		foreach ( apt_lc_extract_links( $post->post_content ) as $url ) {
 			$known = isset( $results[ $url ] ) ? $results[ $url ] : null;
 			if ( ! $known || $fresh || ( $now - (int) $known['checked'] ) > APT_LC_RECHECK ) {
+				// Time or request limit reached: stop before the next web request. At
+				// least one request is always made, so every run moves forward.
+				if ( ! apt_lc_is_internal( $url ) && apt_lc_http_calls() > 0
+					&& ( ( $deadline && microtime( true ) >= $deadline ) || ( $max_requests && apt_lc_http_calls() >= $max_requests ) ) ) {
+					apt_lc_stopped( true );
+					break 2;
+				}
 				$check   = apt_lc_check_url( $url );
 				$results[ $url ] = array(
 					'status'  => $check['status'],
@@ -202,26 +238,52 @@ function apt_lc_scan_batch( $offset, $limit, $fresh = false ) {
 				$results[ $url ]['posts'][] = $post_id;
 			}
 		}
+		$done++;
 	}
 	update_option( APT_LC_RESULTS, $results, false );
-	return count( $ids );
+	return apt_lc_stopped() ? $done : count( $ids );
 }
 
-// Weekly background re-check, a few batches per run so it stays light.
+// Background re-check, a few posts per run so it stays light. Each run has a
+// time limit, a limit on requests to other websites, a pause after every
+// request, and does not start if the last run is still going or the server
+// is busy. A run that stops early carries on from the same post next time.
 add_action( 'apt_lc_cron', function () {
-	$progress = get_option( APT_LC_PROGRESS, array() );
-	$offset   = isset( $progress['cron_offset'] ) ? (int) $progress['cron_offset'] : 0;
-	for ( $i = 0; $i < 5; $i++ ) {
-		$n = apt_lc_scan_batch( $offset, APT_LC_BATCH );
-		$offset += $n;
-		if ( $n < APT_LC_BATCH ) {
-			$offset = 0;
-			$progress['last_full'] = time();
-			break;
+	if ( get_transient( 'apt_lc_cron_lock' ) ) {
+		return; // the previous run is still going
+	}
+	if ( function_exists( 'sys_getloadavg' ) ) {
+		$load = sys_getloadavg();
+		if ( is_array( $load ) && isset( $load[0] ) && (float) $load[0] > (float) APT_LC_MAX_LOAD ) {
+			return; // busy server: try again next hour
 		}
 	}
-	$progress['cron_offset'] = $offset;
-	update_option( APT_LC_PROGRESS, $progress, false );
+	set_transient( 'apt_lc_cron_lock', time(), APT_LC_LOCK_SECONDS );
+	if ( function_exists( 'set_time_limit' ) ) {
+		@set_time_limit( APT_LC_CRON_SECONDS + 30 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- not allowed on every host
+	}
+	try {
+		$deadline = microtime( true ) + APT_LC_CRON_SECONDS;
+		apt_lc_http_calls( -apt_lc_http_calls() );
+		$progress = get_option( APT_LC_PROGRESS, array() );
+		$offset   = isset( $progress['cron_offset'] ) ? (int) $progress['cron_offset'] : 0;
+		for ( $i = 0; $i < 5; $i++ ) {
+			$n       = apt_lc_scan_batch( $offset, APT_LC_BATCH, false, $deadline, APT_LC_CRON_REQUESTS );
+			$offset += $n;
+			if ( apt_lc_stopped() ) {
+				break; // limit reached: continue from this post next time
+			}
+			if ( $n < APT_LC_BATCH ) {
+				$offset                = 0;
+				$progress['last_full'] = time();
+				break;
+			}
+		}
+		$progress['cron_offset'] = $offset;
+		update_option( APT_LC_PROGRESS, $progress, false );
+	} finally {
+		delete_transient( 'apt_lc_cron_lock' );
+	}
 } );
 
 add_action( 'init', function () {
