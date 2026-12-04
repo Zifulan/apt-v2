@@ -53,7 +53,10 @@ function apt_pdf_search_admin_page() {
 	$offset  = isset( $_GET['offset'] ) ? max( 0, (int) $_GET['offset'] ) : 0;
 
 	echo '<div class="wrap"><h1>' . esc_html__( 'PDF search', 'apt-pdf-search' ) . '</h1>';
-	echo '<p>' . esc_html__( 'Lets the site search find statements by the text inside their attached PDFs. New and edited posts are indexed automatically when saved; use this page once to index existing content, or again after replacing PDF files.', 'apt-pdf-search' ) . '</p>';
+	$apt_auto = function_exists( 'apt_pdf_auto_parse' ) && apt_pdf_auto_parse();
+	echo '<p>' . esc_html__( 'Lets the site search find statements by the text inside their attached PDFs.', 'apt-pdf-search' ) . ' ' . ( $apt_auto
+		? esc_html__( 'New and edited posts are indexed automatically when saved; use this page once to index existing content, or again after replacing PDF files.', 'apt-pdf-search' )
+		: esc_html__( 'PDFs are read only when you ask. After adding or replacing a statement\'s PDF, use Index PDFs below (saving a post does not read PDFs).', 'apt-pdf-search' ) ) . '</p>';
 	echo '<p>' . esc_html__( 'Only PDFs stored on this site and linked from published content without a password are read. Anything marked "limited" (slug, title, category, parent page or file path) is skipped.', 'apt-pdf-search' ) . '</p>';
 
 	if ( $running ) {

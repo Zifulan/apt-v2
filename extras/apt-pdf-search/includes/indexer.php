@@ -405,10 +405,32 @@ function apt_pdf_search_candidate_sql( $select ) {
 		                    WHERE a.post_parent = p.ID AND a.post_type = 'attachment' AND a.post_mime_type = 'application/pdf' ) )";
 }
 
-// Re-index whenever a post is saved; clears it if it is now restricted.
+/**
+ * Whether PDFs may be read automatically (when a post is saved, or by a
+ * background job). Off by default: reading PDFs is heavy on memory and time
+ * and runs inside the web server's workers. Reading is done by hand instead:
+ * the "Index PDFs" / "Update the index" buttons and the WP-CLI command.
+ * To switch automatic reading back on, add to wp-config.php:
+ *     define( 'APT_PDF_AUTO_PARSE', true );
+ */
+if ( ! function_exists( 'apt_pdf_auto_parse' ) ) {
+	function apt_pdf_auto_parse() {
+		$on = defined( 'APT_PDF_AUTO_PARSE' ) ? (bool) APT_PDF_AUTO_PARSE : false;
+		return (bool) apply_filters( 'apt_pdf_auto_parse', $on );
+	}
+}
+
+// When a post is saved: always remove its PDF text if the post is now
+// restricted (private, password-protected, limited), which is cheap and keeps
+// restricted text out of search. Reading the PDFs again happens here only
+// when automatic reading is switched on; otherwise it is done by hand.
 add_action( 'save_post', function ( $post_id, $post ) {
 	if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) || 'attachment' === $post->post_type ) {
 		return;
 	}
-	apt_pdf_search_index_post( $post_id );
+	if ( apt_pdf_auto_parse() ) {
+		apt_pdf_search_index_post( $post_id );
+	} elseif ( ! apt_pdf_search_is_indexable( $post ) ) {
+		apt_pdf_search_clear_post( $post_id );
+	}
 }, 20, 2 );
