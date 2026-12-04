@@ -85,6 +85,9 @@ Analytics, email delivery, member login and Word downloads.
 - `template-parts/sidebar-breadcrumb.php` gives a PHP warning if the
   categories `summit-level-statements` or `cpr-level` do not exist. The live
   site has them. Also on `post-test-fixes`.
+- The News list had no page cache (live check 4 Dec: Sucuri MISS, 1 to 2 s per page,
+  `cache-control: max-age=3`). `extras/apt-news-cache/` (branch `news-page-cache`) adds one:
+  a plugin, uploaded from the WordPress admin. Not deployed.
 - `extras/apt-toolkit/load.php` lists a `site-watch` module whose file is not
   in `modules/`, and does not list `briefing-pack`, whose file is there.
   Decide which is intended.
