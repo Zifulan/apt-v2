@@ -4,14 +4,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 /**
  * Key Documents Guiding the Cooperation (/resources/key-documents-guiding-the-cooperation/):
- * the Leaders' three statements on East Asia cooperation, then the work plans,
+ * the three joint statements and anniversary declarations on East Asia cooperation, then the work plans,
  * agreements and other documents, each list from its category (as on the home
  * page), so new documents appear by themselves. The page's own text in the
  * editor is not shown.
  */
 get_header();
 
-// The Leaders' statements, oldest first: post ID, what the occasion was,
+// The joint statements and anniversary declarations, oldest first: post ID, what the occasion was,
 // title, date and place.
 $apt_kd_leaders = array(
 	array( 780, '3rd APT Summit', 'Joint Statement on East Asia Cooperation', '28 November 1999, Manila' ),
@@ -36,7 +36,7 @@ $apt_kd_lists = array(
 			</header>
 
 			<section class="apt-kd-leaders" aria-labelledby="apt-kd-leaders-title">
-				<h2 id="apt-kd-leaders-title" class="apt-areas-title"><?php esc_html_e( 'Leaders’ Statements', 'akseki-vi' ); ?></h2>
+				<h2 id="apt-kd-leaders-title" class="apt-areas-title"><?php esc_html_e( 'APT Anniversary Declarations and Statements', 'akseki-vi' ); ?></h2>
 				<ol class="apt-kd-milestones">
 					<?php foreach ( $apt_kd_leaders as $d ) :
 						if ( 'publish' !== get_post_status( $d[0] ) ) {
