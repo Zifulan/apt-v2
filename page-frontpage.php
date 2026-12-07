@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * Front page.
  *

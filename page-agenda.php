@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * Agenda page: upcoming summits and meetings, using the same agenda block as
  * the home page (template-parts/sidebar-agenda.php showed nothing).

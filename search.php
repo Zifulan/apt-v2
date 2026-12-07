@@ -1,3 +1,4 @@
+<?php if ( ! defined( 'ABSPATH' ) ) { exit; } ?>
 <?php get_header(); ?>
 
 	<main id="main" class="site-main search-listing">

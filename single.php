@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * The template for displaying all single posts
  *

@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * History (page slug "history"): the page's own content, in the new page
  * design, with links to the related About pages.

@@ -1,3 +1,4 @@
+<?php if ( ! defined( 'ABSPATH' ) ) { exit; } ?>
         <?php
 		//start breadcrumb		
 		echo('<nav class="akseki_breadcrumb apt-breadcrumb" aria-label="Breadcrumb"><ol>');

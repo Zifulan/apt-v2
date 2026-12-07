@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * One search result: short meeting name, title, excerpt, place and date,
  * categories (pillar categories carry their colour dot).

@@ -1,3 +1,4 @@
+<?php if ( ! defined( 'ABSPATH' ) ) { exit; } ?>
 <?php 
 	//detect future post
 	$articledate = new DateTime(get_the_date());

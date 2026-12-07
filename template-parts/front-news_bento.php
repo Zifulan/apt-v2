@@ -1,3 +1,4 @@
+<?php if ( ! defined( 'ABSPATH' ) ) { exit; } ?>
 <section class="modern-news-section apt-section" id="front-news">
 	<div class="container">
 		<div class="apt-news-layout">

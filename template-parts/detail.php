@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 
 	//new method to determine post's category level
 	$curcat = get_the_category(get_the_ID());

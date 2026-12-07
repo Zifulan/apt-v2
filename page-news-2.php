@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * News page: the latest statements and activities, newest first, as a list
  * grouped by month, 12 per page, with filters by pillar, level and year

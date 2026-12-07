@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 
 $current_post_ID = get_the_ID();
 $current_category_ID = $args['current_category'];

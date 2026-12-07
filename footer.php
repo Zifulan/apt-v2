@@ -1,3 +1,4 @@
+<?php if ( ! defined( 'ABSPATH' ) ) { exit; } ?>
 				<footer class="apt-footer">
 					<div class="container">
 						<div class="apt-footer-top">

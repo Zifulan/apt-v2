@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 $summitid = 41;
 $ministerialid = 43;
 $cprid = 409;

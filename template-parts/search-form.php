@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * Site search form: keywords + category, a plain WordPress search (?s=&cat=).
  * Used by the header search dialog and the search results page.

@@ -1,3 +1,4 @@
+<?php if ( ! defined( 'ABSPATH' ) ) { exit; } ?>
 <?php 
 // Year headings sit under the section h2 on the home page, directly under the
 // page h1 on the Agenda page.

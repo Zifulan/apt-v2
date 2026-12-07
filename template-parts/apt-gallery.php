@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * Photo gallery (Gallery pages): statement photos, newest first, 24 per page.
  * Each photo links to its statement; the caption gives the meeting, place and

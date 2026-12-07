@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * Yearly archives of statements (Archives page, Agenda and Archive page).
  * Server-rendered: each year is a plain link (?y=2024), so a year can be

@@ -1,3 +1,4 @@
+<?php if ( ! defined( 'ABSPATH' ) ) { exit; } ?>
 
 
 <article id="post-<?php the_ID(); ?>" class="col-md-4">

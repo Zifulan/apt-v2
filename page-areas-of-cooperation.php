@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * Areas of Cooperation (page slug "areas-of-cooperation"): the page's own text
  * (its paragraphs only), then the areas grouped by pillar. The areas are the site's theme pages

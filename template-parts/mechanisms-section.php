@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * Areas of Cooperation: the APT Mechanisms section (#mechanisms). Every
  * mechanism in the ASEAN Secretariat's APT Mechanisms List, by pillar and

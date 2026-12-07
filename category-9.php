@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * Work Plans and Plans of Action (category 9): the introduction, then each
  * work plan as a document row (apt_document_row_html()).

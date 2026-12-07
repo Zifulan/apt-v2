@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * Statements and Declarations (category 7): the latest summits with their
  * statements, the latest ministerial-level statements, and the other levels.

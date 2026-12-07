@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * About ASEAN Plus Three (page slug about-apt): the ASEAN Secretariat's
  * description (verbatim), links to History and Areas of Cooperation, and the

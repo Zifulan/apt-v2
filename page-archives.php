@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * Yearly Archives (page slug "archives"): statements by year
  * (template-parts/sidebar-archives.php).

@@ -1,3 +1,12 @@
+<?php if ( ! defined( 'ABSPATH' ) ) { exit; } ?>
+<?php
+// This template is for category archives. Anything else that reaches it (a date or
+// author archive, for example) has no category to read, so it shows the plain post list.
+if ( ! ( get_queried_object() instanceof WP_Term ) ) {
+	require get_template_directory() . '/index.php';
+	return;
+}
+?>
 <?php get_header(); ?>
 
 <?php

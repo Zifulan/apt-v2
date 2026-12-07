@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * The Contact page (WordPress uses this file for the page with the slug
  * "contact"). The details come from apt_secretariat_contact(), shared with

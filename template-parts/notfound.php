@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 // Shown when a list (search, posts page, category archive) has no posts.
 ?>
 <div class="apt-notfound" id="notfound">

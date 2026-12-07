@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * Home: Key Documents (the work plans, agreements and other documents that
  * guide the cooperation), then the latest statement in each pillar, quoted.

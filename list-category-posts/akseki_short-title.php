@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 
 $lcp_display_output = '';
 $lcp_display_output .= '<div class="toggler-title text-right btn btn-secondary" data-toggle="collapse" href="#collapseLcpCat" role="button" aria-expanded="false" aria-controls="collapseLcpCat">';

@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * Home: the latest news carousel, in the hero beside the title (newest first;
  * a summit is one of the cards, so the top of the page is never out of date).

@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // direct access: do nothing
+}
 /**
  * Key Documents Guiding the Cooperation (/resources/key-documents-guiding-the-cooperation/):
  * the Leaders' three statements on East Asia cooperation, then the work plans,
