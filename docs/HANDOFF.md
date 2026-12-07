@@ -85,6 +85,10 @@ Analytics, email delivery, member login and Word downloads.
 - `template-parts/sidebar-breadcrumb.php` gives a PHP warning if the
   categories `summit-level-statements` or `cpr-level` do not exist. The live
   site has them. Also on `post-test-fixes`.
+- Draft pipeline (branch `draft-pipeline`): `extras/apt-draft-gateway/` (plugin) and
+  `extras/apt-draft-pipeline/` (Google Apps Script, setup guide in its README). A PDF in a
+  Drive folder becomes a draft post after a person approves the suggested details. Tested
+  against imitations of Google; the real Google and Gemini parts need a first live trial.
 - `extras/apt-toolkit/load.php` lists a `site-watch` module whose file is not
   in `modules/`, and does not list `briefing-pack`, whose file is there.
   Decide which is intended.
