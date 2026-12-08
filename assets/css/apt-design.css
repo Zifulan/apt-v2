@@ -2028,18 +2028,7 @@ main.site-single {
 .apt-areas-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 20px; }
 .apt-areas-grid { align-items: start; } /* cards as tall as their content, like the mechanisms below */
 .apt-areas-grid > .apt-mech-group { margin-bottom: 0; } /* the mechanisms card look; the grid sets the gaps */
-/* Key Documents page: the Leaders' statements as cards (with their occasion), then the lists */
-.apt-kd-leaders { margin-bottom: clamp(36px, 5vw, 56px); }
-.apt-kd-milestones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; list-style: none; margin: 0; padding: 0; }
-@media (max-width: 991.98px) { .apt-kd-milestones { grid-template-columns: 1fr; gap: 14px; } }
-.apt-kd-milestone { position: relative; display: flex; flex-direction: column; gap: 6px; padding: clamp(18px, 2.5vw, 24px); border-radius: var(--radius-tile); background: var(--paper-2); border-top: 4px solid var(--apt-blue); }
-.apt-kd-occasion { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em; color: var(--apt-blue); }
-.apt-kd-title { font-weight: 600; line-height: 1.35; color: var(--ink); text-decoration: none; }
-.apt-kd-title::after { content: ''; position: absolute; inset: 0; border-radius: inherit; } /* the whole card opens it */
-.apt-kd-title:hover { color: var(--apt-blue); text-decoration: underline; text-underline-offset: 3px; }
-.apt-kd-milestone:has(.apt-kd-title:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
-.apt-kd-title:focus-visible { outline: none; }
-.apt-kd-meta { font-size: 0.875rem; color: var(--ink-2); }
+/* Key Documents page: the three lists (work plans, agreements and declarations, other documents) */
 .apt-kd-lists .resource-content-card { scroll-margin-top: calc(var(--header-offset, 80px) + 16px); }
 
 /* Areas of Cooperation: the APT Mechanisms section under the areas */
