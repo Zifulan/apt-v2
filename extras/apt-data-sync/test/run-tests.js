@@ -79,17 +79,17 @@ const col = (s, c) => s.data.slice(2).map(r => r[c]);
   ok(!names.includes('Sheet1'), 'default empty tab removed');
 
   const prof = sh('Country profile');
-  const amsRows = prof.data.slice(2, 12);
-  ok(amsRows.map(r => r[1]).join() === 'BN,KH,ID,LA,MY,MM,PH,SG,TH,VN', '10 ASEAN members in order');
+  const amsRows = prof.data.slice(2, 13);
+  ok(amsRows.map(r => r[1]).join() === 'BN,KH,ID,LA,MY,MM,PH,SG,TH,VN,TL', '11 ASEAN members in order, Timor-Leste last');
   ok(amsRows.every(r => r[3] !== '' && r[4] !== ''), 'every member has year and area');
   const id = amsRows[2];
   ok(id[0] === 'Indonesia' && id[5] > 200000 && id[5] < 400000, 'Indonesia population plausible (' + id[5] + ' thousand)');
-  ok(prof.data.slice(12, 15).map(r => r[1]).join() === 'CN,JP,KR', 'China, Japan, Korea rows present');
-  ok(prof.data.slice(12, 15).every(r => r.slice(3, 21).every(x => x === '' || x === undefined)), 'their value cells are empty');
-  ok(prof.bg['13,4'] === '#fff2cc' && prof.bg['15,21'] === '#fff2cc', 'their cells are yellow');
-  ok(prof.data[15][4] === '=SUM(E3:E15)' && prof.data[16][4] === '=COUNT(E3:E15)', 'total and count formulas');
-  ok(prof.data[15][6] === '' , 'no total for a growth rate');
-  ok(/ASEAN/.test(prof.data[17][0]) && prof.data[17][5] > 600000, 'ASEAN published row (pop ' + prof.data[17][5] + ')');
+  ok(prof.data.slice(13, 16).map(r => r[1]).join() === 'CN,JP,KR', 'China, Japan, Korea rows present');
+  ok(prof.data.slice(13, 16).every(r => r.slice(3, 21).every(x => x === '' || x === undefined)), 'their value cells are empty');
+  ok(prof.bg['14,4'] === '#fff2cc' && prof.bg['16,21'] === '#fff2cc', 'their cells are yellow');
+  ok(prof.data[16][4] === '=SUM(E3:E16)' && prof.data[17][4] === '=COUNT(E3:E16)', 'total and count formulas');
+  ok(prof.data[16][6] === '' , 'no total for a growth rate');
+  ok(/ASEAN/.test(prof.data[18][0]) && prof.data[18][5] > 600000, 'ASEAN published row (pop ' + prof.data[18][5] + ')');
 
   const tr = sh('Trade in goods');
   ok(tr.data.length > 15, 'trade rows: ' + (tr.data.length - 2));
@@ -104,7 +104,7 @@ const col = (s, c) => s.data.slice(2).map(r => r[c]);
   const j = fdi.data.filter(r => r[0] === 'ASEAN (total)' && r[1] === 'Japan' && r[2] === 2023)[0];
   ok(j && Math.abs(j[3] - 10221.0311) < 0.01, 'Japan to ASEAN 2023 = 10221.03 (matches earlier call): ' + JSON.stringify(j));
   const hosts = new Set(fdi.data.slice(2).map(r => r[0]));
-  ok(hosts.has('Singapore') && hosts.has('Indonesia') && hosts.has('Viet Nam') && hosts.has('Lao PDR') && !hosts.has('Timor Leste'), 'member hosts named consistently, Timor-Leste left out: ' + [...hosts].join(', '));
+  ok(hosts.has('Singapore') && hosts.has('Indonesia') && hosts.has('Viet Nam') && hosts.has('Lao PDR') && hosts.has('Timor-Leste') && !hosts.has('Timor Leste'), 'member hosts named consistently, Timor-Leste included: ' + [...hosts].join(', '));
 
   const vis = sh('Visitors from partners');
   const v = vis.data.filter(r => r[0] === 'Cambodia' && r[1] === 'China' && r[2] === 2024)[0];
@@ -112,11 +112,11 @@ const col = (s, c) => s.data.slice(2).map(r => r[c]);
   ok(new Set(vis.data.slice(2).map(r => r[1])).size === 3, 'origins: CN, JP, KR');
 
   console.log('hand-typed values survive a sync');
-  prof.set(13, 5, 1411750); prof.set(13, 21, 'National Bureau of Statistics');
-  const before = JSON.stringify(prof.data.slice(12, 15));
+  prof.set(14, 5, 1411750); prof.set(14, 21, 'National Bureau of Statistics');
+  const before = JSON.stringify(prof.data.slice(13, 16));
   mode = 'live'; delete store.LAST_STAMP; run('syncAll()');
-  const after = JSON.stringify(sh('Country profile').data.slice(12, 15));
-  ok(before === after && sh('Country profile').data[12][4] === 1411750, 'China row untouched after a second sync');
+  const after = JSON.stringify(sh('Country profile').data.slice(13, 16));
+  ok(before === after && sh('Country profile').data[13][4] === 1411750, 'China row untouched after a second sync');
   ok(store.LAST_STAMP && store.LAST_STAMP.length > 20, 'dataset stamp stored');
 
   console.log('daily check');

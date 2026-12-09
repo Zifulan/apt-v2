@@ -1,13 +1,13 @@
 # APT data sync
 
 Pulls ASEANstats numbers into one Google Sheet, set up as ASEAN Plus Three
-(10 ASEAN members + China, Japan, Korea). Reads only; it never changes anything at ASEANstats.
+(11 ASEAN members + China, Japan, Korea). Reads only; it never changes anything at ASEANstats.
 
 ## What you get
 
 | Tab | Content | Filled by |
 |---|---|---|
-| Country profile | 17 headline indicators for the 10 members, plus an APT total | script (members), **you** (China, Japan, Korea: yellow cells) |
+| Country profile | 17 headline indicators for the 11 members, plus an APT total | script (members), **you** (China, Japan, Korea: yellow cells) |
 | Trade in goods | ASEAN and each member's exports, imports, total and balance with China, Japan, Korea, last 6 years | script |
 | FDI from partners | Investment into ASEAN and each member from China, Japan, Korea | script |
 | Visitors from partners | Visitors to each member from China, Japan, Korea | script |
@@ -17,7 +17,7 @@ Pulls ASEANstats numbers into one Google Sheet, set up as ASEAN Plus Three
 (a population query for China returns nothing). They appear in the API only as ASEAN's
 partners. So their own population, GDP and so on are typed by hand, and the script never
 overwrites them. The APT total adds up whatever rows are filled, and the "Countries counted"
-row under it shows how many that is. It reads 13 only when everything is filled.
+row under it shows how many that is. It reads 14 only when everything is filled.
 
 ## Setup (about 5 minutes)
 
@@ -37,7 +37,7 @@ only if one did. To sync right now, run `syncAll`.
 - The API allows **100 requests a minute**. A full sync uses about 45 and is paced at under 70 a minute.
   Do not run several syncs at once.
 - Data dates: the headline indicators are for 2025; GDP was last updated Dec 2025, visitors May 2026.
-- Timor-Leste is not in the APT total. The ASEAN row at the bottom is the published figure and may include it.
+- Timor-Leste is counted as the 11th member, as on the APT home page. Some of its series are shorter (for example visitor data run to Q2 2025).
 - Growth rates, density and per-capita figures cannot be added up, so they have no total.
 - Services trade by partner is not in the API (only totals per member), so there is no China/Japan/Korea services tab.
 - Flag "P" in the FDI tab means preliminary.

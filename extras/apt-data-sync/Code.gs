@@ -2,8 +2,8 @@
  * APT data sync (Google Apps Script)
  *
  * Pulls statistics from the ASEANstats API into one Google Sheet, laid out for the
- * ASEAN Plus Three (ASEAN members + China, Japan, Korea). The API has no "ASEAN+3"
- * group, so the 13 countries are listed here.
+ * ASEAN Plus Three (11 ASEAN members + China, Japan, Korea). The API has no "ASEAN+3"
+ * group, so the 14 countries are listed here.
  *
  * What the API can and cannot give (checked against the live API):
  *   - ASEAN member states: the headline indicators (population, GDP, trade, FDI, visitors ...).
@@ -25,13 +25,14 @@ var CONFIG = {
   runHour: 3               // the daily check runs around this hour (spreadsheet time zone)
 };
 
-// The 13 APT countries. Code = ASEANstats / ISO code. apiName = how the basic indicators name it.
+// The 14 APT countries (11 ASEAN members + China, Japan, Korea). Code = ASEANstats / ISO code. apiName = how the basic indicators name it.
 var AMS = [
   { code: 'BN', name: 'Brunei Darussalam' }, { code: 'KH', name: 'Cambodia' },
   { code: 'ID', name: 'Indonesia' }, { code: 'LA', name: 'Lao PDR' },
   { code: 'MY', name: 'Malaysia' }, { code: 'MM', name: 'Myanmar' },
   { code: 'PH', name: 'Philippines' }, { code: 'SG', name: 'Singapore' },
-  { code: 'TH', name: 'Thailand' }, { code: 'VN', name: 'Viet Nam' }
+  { code: 'TH', name: 'Thailand' }, { code: 'VN', name: 'Viet Nam' },
+  { code: 'TL', name: 'Timor-Leste' }   // the 11th member; the APT home page counts 11 ASEAN Member States
 ];
 var PLUS3 = [
   { code: 'CN', name: 'China' }, { code: 'JP', name: 'Japan' }, { code: 'KR', name: 'Republic of Korea' }
@@ -65,7 +66,7 @@ var TAB = {
 
 // Fixed layout of "Country profile" so the hand-typed rows never move.
 var P = { header: 2, firstAms: 3 };
-P.firstPlus3 = P.firstAms + AMS.length;            // row 13
+P.firstPlus3 = P.firstAms + AMS.length;            // first row after the members
 P.total = P.firstPlus3 + PLUS3.length;             // row 16
 P.counted = P.total + 1;                           // row 17
 P.asean = P.total + 2;                             // row 18
@@ -251,7 +252,7 @@ function syncFdi_(ss, latest) {
     var res = tryApi_('FDI hosts / ' + pt.name, '/fdi/query', 'GET', { indicator: 'FDI.BY.HOS.SRC.INW', source_country: pt.code, 'years[]': years });
     (res.data || []).forEach(function (r) {
       var host = amsName_(r.host_country_code);
-      if (host) table.push([host, pt.name, r.year, num_(r.value), r.flag || '']);   // Timor-Leste and others are left out
+      if (host) table.push([host, pt.name, r.year, num_(r.value), r.flag || '']);   // hosts that are not APT members are left out
     });
     // ASEAN as a whole
     var all = tryApi_('FDI ASEAN total / ' + pt.name, '/fdi/query', 'GET', { indicator: 'FDI.AMS.DES.INF.TOT', host_country: '00', source_country: pt.code, 'years[]': years });
@@ -298,9 +299,9 @@ function prepareSheets_() {
       ['ASEAN Plus Three here means the 10 ASEAN member states plus China, Japan and Korea. The API has no such group, so it is defined in the script.'],
       [''],
       ['Country profile: ASEAN members come from the API. China, Japan and Korea are not in the API as countries, so their yellow cells are typed by hand and are never overwritten.'],
-      ['The APT total adds up only the filled rows. Check "Countries counted" before using a total: it is 13 only when every row is filled.'],
+      ['The APT total adds up only the filled rows. Check "Countries counted" before using a total: it is 14 only when every row is filled.'],
       ['Trade in goods, FDI from partners, Visitors from partners: these are ASEAN\'s flows with China, Japan and Korea, replaced on each sync.'],
-      ['Timor-Leste is not part of ASEAN Plus Three here. The ASEAN row at the bottom of Country profile is the published ASEAN figure, which may include Timor-Leste, so it can differ from the APT total.'],
+      ['Timor-Leste is counted as the 11th ASEAN member, as on the APT home page. The ASEAN row at the bottom of Country profile is the figure ASEANstats publishes, which can differ slightly from the sum of the member rows.'],
       ['Preliminary figures are marked "P" in the FDI tab. Growth rates, density and per-capita figures cannot be added up, so they have no total.']
     ];
     rd.getRange(1, 1, lines.length, 1).setValues(lines);
