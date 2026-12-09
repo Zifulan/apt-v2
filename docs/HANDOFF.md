@@ -96,6 +96,10 @@ Analytics, email delivery, member login and Word downloads.
 - The News list had no page cache (live check 4 Dec: Sucuri MISS, 1 to 2 s per page,
   `cache-control: max-age=3`). `extras/apt-news-cache/` (branch `news-page-cache`) adds one:
   a plugin, uploaded from the WordPress admin. Not deployed.
+- Draft pipeline (branch `draft-pipeline`): `extras/apt-draft-gateway/` (plugin) and
+  `extras/apt-draft-pipeline/` (Google Apps Script, setup guide in its README). A PDF in a
+  Drive folder becomes a draft post after a person approves the suggested details. Tested
+  against imitations of Google; the real Google and Gemini parts need a first live trial.
 - `extras/apt-toolkit/load.php` lists a `site-watch` module whose file is not
   in `modules/`, and does not list `briefing-pack`, whose file is there.
   Decide which is intended.
