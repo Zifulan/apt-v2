@@ -77,14 +77,14 @@ Analytics, email delivery, member login and Word downloads.
 
 ## Known loose ends
 
-- `page-mechanisms.php` is a leftover. It declares `apt_mechpage_item()`, which
+- `page-mechanisms.php` was a leftover (removed on `main`, not yet deployed). It declares `apt_mechpage_item()`, which
   `inc/mechanisms.php` also declares, so a page with the slug `mechanisms`
   outside `/about-apt/mechanisms/` fails with a PHP fatal error. On the live
   site that address is redirected before the template loads, so it is harmless
-  today. The fix is on the branch `post-test-fixes`.
+  today. Removing it fixes this.
 - `template-parts/sidebar-breadcrumb.php` gives a PHP warning if the
   categories `summit-level-statements` or `cpr-level` do not exist. The live
-  site has them. Also on `post-test-fixes`.
+  site has them. Fixed on `main`, not yet deployed.
 - The link checker's background job used to run unpaced for minutes. Version 1.1.0
   (branch `link-checker-pacing`) adds a time limit, a request limit, a pause
   after each request, a run lock and a busy-server skip. Not deployed.
