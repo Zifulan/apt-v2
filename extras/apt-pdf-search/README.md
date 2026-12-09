@@ -20,10 +20,17 @@ theme changes.
    small batches and continues by itself; keep the tab open until "Done").
    With WP-CLI instead: `wp apt-pdf-search index`.
 
-After that, posts are indexed automatically whenever they are saved. The
-newest posts are indexed first, and the page warns you if a run stopped early. Use
-**Re-read all PDFs** (or `wp apt-pdf-search index --force`) after replacing
-PDF files under the same name.
+**Reading PDFs is manual (from version 1.4.0).** Saving a post does not read
+its PDFs, and nothing reads them in the background, because parsing PDFs is
+heavy on memory and time and runs inside the web server's workers. After
+adding or replacing a statement's PDF, open Tools, PDF search and press
+**Index PDFs** (or run `wp apt-pdf-search index`). Saving a post still removes
+its PDF text if the post became private, password-protected or limited, so
+restricted text never stays searchable.
+
+To read PDFs automatically on save again, add this to `wp-config.php`:
+
+    define( 'APT_PDF_AUTO_PARSE', true );
 
 ## A statement isn't found?
 

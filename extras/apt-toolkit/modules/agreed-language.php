@@ -699,18 +699,40 @@ function apt_alf_run( $seconds = 8 ) {
 	return count( $q );
 }
 
-// In the background too (WP-Cron), every 10 minutes while there is work.
+/**
+ * Whether PDFs may be read automatically (when a post is saved, or by a
+ * background job). Off by default: reading PDFs is heavy on memory and time
+ * and runs inside the web server's workers. Reading is done by hand instead:
+ * the "Index PDFs" / "Update the index" buttons and the WP-CLI command.
+ * To switch automatic reading back on, add to wp-config.php:
+ *     define( 'APT_PDF_AUTO_PARSE', true );
+ */
+if ( ! function_exists( 'apt_pdf_auto_parse' ) ) {
+	function apt_pdf_auto_parse() {
+		$on = defined( 'APT_PDF_AUTO_PARSE' ) ? (bool) APT_PDF_AUTO_PARSE : false;
+		return (bool) apply_filters( 'apt_pdf_auto_parse', $on );
+	}
+}
+
+// In the background too (WP-Cron), every 10 minutes while there is work, but
+// only when automatic reading is switched on (see apt_pdf_auto_parse()).
+// Otherwise the queue only fills up and is worked off by hand, with
+// "Update the index" on the Members page.
 add_filter( 'cron_schedules', function ( $s ) {
 	$s['apt_ten_minutes'] = array( 'interval' => 600, 'display' => 'Every 10 minutes' );
 	return $s;
 } );
 add_action( 'init', function () {
-	if ( ! wp_next_scheduled( 'apt_alf_cron' ) ) {
-		wp_schedule_event( time() + 120, 'apt_ten_minutes', 'apt_alf_cron' );
+	if ( apt_pdf_auto_parse() ) {
+		if ( ! wp_next_scheduled( 'apt_alf_cron' ) ) {
+			wp_schedule_event( time() + 120, 'apt_ten_minutes', 'apt_alf_cron' );
+		}
+	} elseif ( wp_next_scheduled( 'apt_alf_cron' ) ) {
+		wp_clear_scheduled_hook( 'apt_alf_cron' );
 	}
 } );
 add_action( 'apt_alf_cron', function () {
-	if ( get_option( 'apt_alf_queue' ) || get_option( 'apt_alf_current' ) ) {
+	if ( apt_pdf_auto_parse() && ( get_option( 'apt_alf_queue' ) || get_option( 'apt_alf_current' ) ) ) {
 		apt_alf_run( 8 );
 	}
 } );

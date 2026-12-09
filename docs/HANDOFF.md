@@ -88,6 +88,11 @@ Analytics, email delivery, member login and Word downloads.
 - The link checker's background job used to run unpaced for minutes. Version 1.1.0
   (branch `link-checker-pacing`) adds a time limit, a request limit, a pause
   after each request, a run lock and a busy-server skip. Not deployed.
+- PDF reading is manual on branch `pdf-manual-only` (apt-pdf-search 1.4.0, apt-toolkit
+  1.4.1): saving a post does not parse PDFs and the Agreed Language background
+  job is off, unless `define( 'APT_PDF_AUTO_PARSE', true );` is in `wp-config.php`.
+  After adding or replacing a statement's PDF, press Index PDFs (Tools, PDF
+  search) and Update the index (Members page). Not deployed.
 - `extras/apt-toolkit/load.php` lists a `site-watch` module whose file is not
   in `modules/`, and does not list `briefing-pack`, whose file is there.
   Decide which is intended.

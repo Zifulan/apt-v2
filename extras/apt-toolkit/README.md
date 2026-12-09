@@ -52,3 +52,14 @@ daily job, the index builder). Data is kept, so reactivating carries on
 where it left off. There is no uninstall clean-up on purpose: deleting the
 plugin does not delete members or the access log. If the current theme is
 active, its own copy takes over again.
+
+## Reading PDFs is manual (from 1.4.1)
+
+The Agreed Language index reads PDFs, which is heavy on memory and time and
+runs inside the web server's workers, so it no longer runs by itself. Saving a
+statement only adds it to the queue. Work the queue off by hand with
+**Update the index** on the Members page (Agreed Language), a few seconds per
+step. The 10-minute background job is switched off unless `wp-config.php`
+contains:
+
+    define( 'APT_PDF_AUTO_PARSE', true );
