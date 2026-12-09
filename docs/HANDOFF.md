@@ -85,6 +85,9 @@ Analytics, email delivery, member login and Word downloads.
 - `template-parts/sidebar-breadcrumb.php` gives a PHP warning if the
   categories `summit-level-statements` or `cpr-level` do not exist. The live
   site has them. Also on `post-test-fixes`.
+- The link checker's background job used to run unpaced for minutes. Version 1.1.0
+  (branch `link-checker-pacing`) adds a time limit, a request limit, a pause
+  after each request, a run lock and a busy-server skip. Not deployed.
 - `extras/apt-toolkit/load.php` lists a `site-watch` module whose file is not
   in `modules/`, and does not list `briefing-pack`, whose file is there.
   Decide which is intended.
