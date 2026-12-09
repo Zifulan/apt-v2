@@ -12,10 +12,13 @@
 	
 	$catinfo = $args['cat'];
 	$thetitle = get_the_title();
+	$abmf_link = get_post_custom_values( 'abmf_link', get_the_id() ); // an outside page for this meeting, if any
 	if(has_tag("hasnocontent") or $futurearticle){
 		$titled = $thetitle;
-	}else{			
-		$titled = '<a href="'.$abmf_link[0].'" target="_blank">'.$thetitle.'</a>';
+	}elseif(!empty($abmf_link[0])){
+		$titled = '<a href="'.esc_url($abmf_link[0]).'" target="_blank" rel="noopener">'.$thetitle.'<span class="screen-reader-text"> (opens in a new tab)</span></a>';
+	}else{
+		$titled = '<a href="'.esc_url(get_the_permalink()).'">'.$thetitle.'</a>';
 	}
 	//echo everything
 	echo '

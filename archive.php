@@ -306,6 +306,7 @@ switch($catancgroup){
 
 					if( $cl->have_posts() ) {
 					    $counter = 1;
+					    $prevtfyear = null; // year of the previous row (none yet)
 						while ( $cl->have_posts() ):
 							$cl->the_post();
 							switch($catancgroup){
@@ -457,7 +458,15 @@ switch($catancgroup){
 									$upcomingbadge .= ("<span class='mt-2 badge badge-pill badge-secondary'><em>upcoming</em></span>");
 								}
 								echo('<div class="col sumcon">');
-								echo('<h3>'.$ngshortname.'</h3>');
+								// The summit's name leads to its page (the "Summit marker" post).
+								$ngmarker = 0;
+								foreach ( $newgroup as $ngk => $ngid ) {
+									if ( is_int( $ngk ) && has_tag( 'marker', $ngid ) && ! has_tag( 'hasnocontent', $ngid ) && 'publish' === get_post_status( $ngid ) ) {
+										$ngmarker = $ngid;
+										break;
+									}
+								}
+								echo( '<h3>' . ( $ngmarker ? '<a href="' . esc_url( get_permalink( $ngmarker ) ) . '">' . $ngshortname . '</a>' : $ngshortname ) . '</h3>' );
 								//the meta
 								echo('<div class="ngmeta border-top text-end text-muted font-italic">'.$newgroup["meta"].'</div>');
 								//the list
@@ -465,9 +474,21 @@ switch($catancgroup){
 									echo($upcomingbadge);
 								}else{
 									echo('<ul class="list-group list-group-flush">');
+									// The summit's own document (Chairman's Statement) first.
+									if ( $ngmarker ) {
+										$ngrest   = array_filter( $newgroup, function ( $v, $k ) use ( $ngmarker ) { return ! is_int( $k ) || $v !== $ngmarker; }, ARRAY_FILTER_USE_BOTH );
+										$newgroup = array_merge( array( $ngmarker ), $ngrest );
+									}
 									foreach($newgroup as $ngkey=>$ng){
-										if(!($ngkey == "markerimage" or $ngkey == "meta" or $ngkey == "shortname")){
-											echo("<li class='list-group-item summitlisting'><a href='".get_permalink($ng)."'>".get_the_title($ng)."</a></li>");
+										if(!($ngkey === "markerimage" or $ngkey === "meta" or $ngkey === "shortname")){
+											// Each document opens its PDF; the summit page has the rest.
+											$ngpdf = apt_post_pdf_url( $ng );
+											if ( $ngpdf ) {
+												$nglabel_doc = $ng === $ngmarker ? apt_post_pdf_label( $ng, $ngpdf ) : wp_strip_all_tags( get_the_title( $ng ) );
+												echo "<li class='list-group-item summitlisting'><a href='" . esc_url( $ngpdf ) . "' target='_blank' rel='noopener'>" . esc_html( $nglabel_doc ) . "</a> <span class='apt-summit-doc-type'>PDF</span></li>";
+											} else {
+												echo("<li class='list-group-item summitlisting'><a href='".get_permalink($ng)."'>".get_the_title($ng)."</a></li>");
+											}
 										}
 									}
 									echo('</ul>');
@@ -577,8 +598,8 @@ switch($catancgroup){
 
 					if(!empty($te_arr)){						
 						echo('<div class="card border-0">');
-						echo('<button class="mt-1 border-bottom collapser-button btn bg-white w-100 text-left" data-toggle="collapse" data-target="#collapse'.$sidelist.'" aria-expanded="true" aria-controls="collapse'.$sidelist.'"><h5 class="mt-4">Themes in '.get_cat_name($current_category_id).'</h5></button>');
-						echo('<div class="list-group list-group-flush collapse show" id="collapse'.$sidelist.'" data-parent="#accordionPillarSidelist">');
+						echo('<button class="mt-1 border-bottom collapser-button btn bg-white w-100 text-left" data-toggle="collapse" data-target="#collapseThemes" aria-expanded="true" aria-controls="collapseThemes"><h5 class="mt-4">Themes in '.get_cat_name($current_category_id).'</h5></button>');
+						echo('<div class="list-group list-group-flush collapse show" id="collapseThemes" data-parent="#accordionPillarSidelist">');
 						foreach($te_arr as $te_key=>$te){
 							echo('<a class="border-bottom py-1 pillar-list-link list-group-item list-group-item-action list-group-item-secondary" href="'.get_permalink($te_key).'">'.$te.'</a>');
 						}

@@ -27,15 +27,22 @@
 				'order'=>'DESC',
 				'posts_per_page' => 12,
 				'category_name'=> implode( ',', $descats_arr ),
-				// The hero already features the newest statement: don't repeat it here.
-				'post__not_in' => ! empty( $GLOBALS['apt_home_feature_id'] ) ? array( (int) $GLOBALS['apt_home_feature_id'] ) : array(),
 			];										
 			$latest_query = new WP_Query( $latest_args ); 
 			
 			if ( $latest_query->have_posts() ) :
 				$key = 1;
-				$total = (int) $latest_query->post_count;
-				while ( $latest_query->have_posts() ) : $latest_query->the_post(); 
+				// The hero's APT Summit card already shows the summit: leave it (and its documents) out here.
+				$feature = ! empty( $GLOBALS['apt_home_feature_id'] ) ? (int) $GLOBALS['apt_home_feature_id'] : 0;
+				$total = count( array_filter( $latest_query->posts, function ( $p ) use ( $feature ) { $m = apt_summit_main( $p->ID ); return $m === (int) $p->ID && $m !== $feature; } ) );
+				while ( $latest_query->have_posts() ) : $latest_query->the_post();
+					if ( apt_summit_main( get_the_ID() ) !== get_the_ID() ) {
+						continue; // a summit's documents: the summit page stands for them
+					}
+					if ( get_the_ID() === $feature ) {
+						continue; // already the hero's APT Summit card
+					}
+
 					$card = apt_news_card_html( 'h3' );
 					$short = akseki_get_shortname( get_the_title(), get_the_ID(), 0 );
 					$latest_card = '

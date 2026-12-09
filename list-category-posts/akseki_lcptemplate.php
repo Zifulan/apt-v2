@@ -77,14 +77,15 @@ while ( have_posts() ):
   //Show the title and link to the post:
   $lcp_display_output .= $this->get_post_title($post, 'li', 'lcp_post');
   
-  if (!get_next_post_link()) { 
-    $lcp_display_output .= '</ul>';
-  }
   
   
   $prev_year = $this_year;
   
 endwhile;
+// Close the last year's list once, after the loop (WCAG 1.3.1: every item inside its list).
+if ( ! is_null( $prev_year ) ) {
+	$lcp_display_output .= '</ul>';
+}
 
 $lcp_display_output .= '
 <style>

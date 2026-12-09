@@ -4,7 +4,10 @@ $current_post_ID = get_the_ID();
 $current_category_ID = $args['current_category'];
 
 $ep = akseki_get_theme_from_id($current_post_ID,"post");
-$eObj = get_post($ep);
+$eObj = $ep ? get_post($ep) : null;
+if ( ! $eObj ) {
+	return; // the post has no theme: no sidebar box
+}
 $tpc_topics = get_post_custom_values( "tpc_topics", $ep);
 $tt_exp = array_map('trim', explode(',', (string) ($tpc_topics[0] ?? '')));
 $tt_mech = [];
@@ -13,6 +16,7 @@ foreach($tt_exp as $tt){
     	$tt_obj = get_category_by_slug($tt); if(!$tt_obj){ continue; }
 	    $tt_lev = akseki_get_level_from_id($tt_obj->term_id,"category","level");
 	    $tt_lev_obj = get_category($tt_lev);
+	    if ( ! $tt_lev_obj || is_wp_error( $tt_lev_obj ) ) { continue; } // no level found
 	    $tt_mech[$tt_lev_obj->name][$tt_obj->term_id] = $tt_obj->name;
     }
 }

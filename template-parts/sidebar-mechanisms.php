@@ -28,7 +28,8 @@ function echo_the_topics($pillarobj){
 			$tpc_topics_arr = explode(',',$tpc_topics[0]);
 			$emptymarker = 0;
 			foreach($tpc_topics_arr as $topic){
-				$topic_cat_obj = get_category_by_slug($topic);
+				$topic_cat_obj = get_category_by_slug(trim($topic));
+				if(!$topic_cat_obj){ continue; } // unknown slug in tpc_topics
 
 				
 				$cl = akseki_get_level_from_id($topic_cat_obj->term_id,'category');
@@ -135,7 +136,7 @@ foreach($levels as $key=>$level){
 			'parent' => $ottid
 		) );
 
-		$ott_echo .= '<div class="row mt-4">';		
+		$ott_echo  = '<div class="row mt-4">';		
 		foreach($ottcats as $ottcat){
 			$ott_echo .= '<div class="col-6"><div class="card"><div class="card-header font-weight-bold">'.$ottcat->name.'</div><ul class="list-group list-group-flush">';
 			$ottcatchildren = get_categories( array(

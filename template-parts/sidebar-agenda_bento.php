@@ -109,7 +109,7 @@ if($SE_query->have_posts()):
 					$fy = get_the_date("F Y");
 					$collapserid = get_the_date('Ym');
 				}else{
-					$fy = get_the_date("Y")." tbd";
+					$fy = 'Date to be confirmed'; // under its year's heading
 					$collapserid = '13'.get_the_date('Y');
 				}
 				if($month_open){

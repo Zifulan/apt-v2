@@ -5,7 +5,7 @@
  *
  * - About: the intro paragraph.
  * - Figures: the facts-and-figures cards in the About section.
- * - Cooperation cards: "Cooperation in Practice" (intro, cards, source line).
+ * - Cooperation cards: "Cooperation in Practice" (cards, source line).
  * - Contact: the ASEAN Secretariat's address, phones, email and map.
  *
  * Everything is stored in one option, "apt_home_content", one key per tab.
@@ -192,6 +192,13 @@ function apt_home_content_due() {
 		$why = $check( isset( $c['checked'] ) ? $c['checked'] : '' );
 		if ( $why ) {
 			$due[] = array( 'coop', $c['name'], $why );
+		}
+	}
+	// A newer edition of a cited ASEANstats publication (inc/edition-watch.php).
+	if ( function_exists( 'apt_ew_alerts' ) ) {
+		foreach ( apt_ew_alerts() as $a ) {
+			/* translators: 1: publication, 2: count, 3: year */
+			$due[] = array( 'figures', sprintf( __( 'New edition: %s', 'akseki-vi' ), $a['title'] ), sprintf( _n( '%2$d figure cites the %3$d edition', '%2$d figures cite the %3$d edition', count( $a['figures'] ), 'akseki-vi' ), $a['title'], count( $a['figures'] ), $a['used'] ) );
 		}
 	}
 	return $due;
@@ -432,6 +439,8 @@ function apt_home_content_page() {
 			</div>
 		<?php endif; ?>
 
+		<?php echo function_exists( 'apt_ew_notice_html' ) ? apt_ew_notice_html() : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside ?>
+
 		<nav class="nav-tab-wrapper">
 			<?php foreach ( $tabs as $k => $label ) : ?>
 				<a href="<?php echo esc_url( add_query_arg( 'tab', $k, $base ) ); ?>" class="nav-tab<?php echo $k === $tab ? ' nav-tab-active' : ''; ?>"><?php echo esc_html( $label ); ?></a>
@@ -457,9 +466,8 @@ function apt_home_content_page() {
 				</div></div>
 
 			<?php elseif ( 'coop' === $tab ) : ?>
-				<div class="postbox"><h2 class="hndle"><?php esc_html_e( 'Section introduction', 'akseki-vi' ); ?></h2><div class="inside">
-					<?php echo apt_hc_field( 'apt_hc[intro]', __( 'Text', 'akseki-vi' ), $data['intro'], array( 'type' => 'textarea', 'desc' => __( 'Source: Overview of ASEAN Plus Three Cooperation, para 3. Update the number of mechanisms with each new Overview.', 'akseki-vi' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
-				</div></div>
+				<?php /* No introduction: the section shows its title and the cards only (internal review, November 2026). */ ?>
+				<input type="hidden" name="apt_hc[intro]" value="<?php echo esc_attr( $data['intro'] ); ?>">
 				<div class="postbox"><h2 class="hndle"><?php esc_html_e( 'Cards', 'akseki-vi' ); ?> <span class="apt-hc-muted"><?php esc_html_e( 'drag ⋮⋮ to reorder', 'akseki-vi' ); ?></span></h2><div class="inside">
 					<div class="apt-hc-rows">
 						<?php foreach ( array_values( $data['cards'] ) as $i => $c ) { echo apt_hc_card_row( $i, $c ); } // phpcs:ignore WordPress.Security.EscapeOutput ?>

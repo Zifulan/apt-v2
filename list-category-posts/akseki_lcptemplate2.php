@@ -108,14 +108,15 @@ while ( have_posts() ):
 	$lcp_display_output .= '<br>';
 	$lcp_display_output .= '<em class="badge badge-light font-weight-normal">'.akseki_get_the_meta(get_the_ID()).'</em>';
 	$lcp_display_output .= '</li>';
-  if (!get_next_post_link()) { 
-    $lcp_display_output .= '</ul>';
-  }
 
   
   $prev_year = $this_year;
 
 endwhile;
+// Close the last year's list once, after the loop (WCAG 1.3.1: every item inside its list).
+if ( ! is_null( $prev_year ) ) {
+	$lcp_display_output .= '</ul>';
+}
 
 $lcp_display_output .= '
 </div>

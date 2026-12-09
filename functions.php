@@ -12,6 +12,31 @@ if ( ! function_exists( 'str_contains' ) ) {
 }
 
 
+/*
+ * A redirect asked for after the page has been sent can't happen (the browser
+ * already has the page) and only prints "Cannot modify header information"
+ * at the bottom. Cancel it, and note once per request in the PHP error log
+ * which file asked for it (Tools → PHP error log), so it can be fixed there.
+ */
+add_filter( 'wp_redirect', function ( $location ) {
+	if ( ! headers_sent() ) {
+		return $location;
+	}
+	static $noted = false;
+	if ( ! $noted ) {
+		$noted = true;
+		$from  = '';
+		foreach ( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS ) as $f ) { // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			if ( ! empty( $f['file'] ) && false === strpos( $f['file'], '/wp-includes/' ) && false === strpos( $f['file'], 'functions.php' ) ) {
+				$from = str_replace( ABSPATH, '', $f['file'] ) . ':' . ( isset( $f['line'] ) ? $f['line'] : '?' );
+				break;
+			}
+		}
+		error_log( 'APT: redirect to ' . esc_url_raw( (string) $location ) . ' cancelled, the page was already sent' . ( $from ? ' (asked by ' . $from . ')' : '' ) . ' · ' . ( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '' ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions,WordPress.Security.ValidatedSanitizedInput
+	}
+	return false; // wp_redirect() then sends no headers
+}, PHP_INT_MAX );
+
 //CHILD THEMING FROM TWENTY NINETEEN
 
 function avi_enqueue() {
@@ -187,6 +212,11 @@ function apt_site_menu_html() {
 		$out .= '<div class="apt-menu-panel" id="' . $pid . '" hidden>';
 		// The section's own page, unless it is only a stand-in for its first link.
 		$own  = untrailingslashit( $top->url ) !== untrailingslashit( $kids[ $top->ID ][0]->url );
+		// Nor when it is a retired page (it would only redirect).
+		if ( $own && function_exists( 'apt_retired_pages' ) ) {
+			$top_path = trim( (string) wp_parse_url( $top->url, PHP_URL_PATH ), '/' );
+			$own      = ! isset( apt_retired_pages()[ $top_path ] );
+		}
 		$out .= '<p class="apt-menu-kicker">' . ( $own ? '<a class="apt-arrow" href="' . esc_url( $top->url ) . '"' . ( ! empty( $top->current ) ? ' aria-current="page"' : '' ) . '>' . $title . '</a>' : $title ) . '</p>';
 		$out .= '<ul class="apt-menu-links">';
 		foreach ( $kids[ $top->ID ] as $child ) {
@@ -658,9 +688,12 @@ function apt_pillar_key( $name ) {
 	return 'other';
 }
 
-register_nav_menus( array(
-    'primary' => __( 'Primary Menu', 'akseki-vi' ),
-) );
+// On after_setup_theme: translating before WordPress is set up logs a notice on every request (WordPress 6.7+).
+add_action( 'after_setup_theme', function () {
+	register_nav_menus( array(
+		'primary' => __( 'Primary Menu', 'akseki-vi' ),
+	) );
+} );
 
 add_theme_support( 'post-thumbnails' );
 // Modern markup for galleries and captions (figure/figcaption instead of the
@@ -984,18 +1017,13 @@ function apt_location_is_country( $city, $country ) {
 	return $city === $country || ( '' !== $c['country'] && get_the_country( $city ) === $c && in_array( strtolower( $city ), array( 'laos', 'lao pdr', 'vietnam', 'viet nam', 'korea', 'south korea', 'republic of korea', 'rok', 'brunei darussalam', 'cambodia', 'indonesia', 'malaysia', 'myanmar', 'philippines', 'singapore', 'thailand', 'timor-leste', 'china', 'japan', 'uzbekistan' ), true ) );
 }
 function akseki_get_mec_location($postID){
-
-	if(!empty(get_the_terms( $postID, 'mec_location' ))){
-	    $mec_location_obj = get_the_terms( $postID, 'mec_location' )[0];
-	}else{
-	    $mec_location_obj = get_the_terms( $postID, 'mec_location' );
+	// The event's location term, else the location saved on the post. (An
+	// error object, when the events plugin is off, counts as no term.)
+	$terms = get_the_terms( $postID, 'mec_location' );
+	if ( is_array( $terms ) && $terms ) {
+		return $terms[0]->name;
 	}
-	if(!empty($mec_location_obj)){
-		$mec_location = get_the_terms( $postID, 'mec_location' )[0]->name;
-	}else{
-		$mec_location = get_post_meta($postID, 'mec_location', true);	
-	}
-	return $mec_location;
+	return get_post_meta( $postID, 'mec_location', true );
 }
 function akseki_get_the_meta($postID){
 
@@ -1316,9 +1344,9 @@ function akseki_post_is_in_a_subcategory( $categories, $_post = null ) {
 function akseki_get_descat($curcatidarr){
 	$descats = get_categories(array('child_of' => 7));
 	$descatspluck =  wp_list_pluck($descats, 'term_id');
-	$current_cat = array_intersect($curcatidarr, $descatspluck);
+	$current_cat = array_intersect((array) $curcatidarr, $descatspluck);
 	if(!empty($current_cat)){
-		$return = $current_cat[0];
+		$return = reset($current_cat); // array_intersect keeps the keys: the first match isn't always [0]
 	}else{
 		$return = '';
 	}
@@ -1340,9 +1368,10 @@ function akseki_get_theme_from_id($id,$idtype){
 		$otlcat = akseki_get_othlev_categories();
 		$ottcat = akseki_get_ott_categories();
 		$descats = array_merge($sumcat,$mincat,$dgcat,$cprcat,$somcat,$wgcat,$otlcat,$ottcat);
-		foreach($ftn_categories as $cat){
+		$aa = array(); // a post without categories: no theme (was a fatal error)
+		foreach ( (array) $ftn_categories as $cat ) {
 			$aa[] = $cat->slug;
-		}		
+		}
 		$current_slug = array_intersect($aa, $descats);
 		$current_slug = reset($current_slug);
 		if(empty($current_slug)){
@@ -1375,27 +1404,20 @@ function akseki_get_theme_from_id($id,$idtype){
 
 //get theme/topic of a post in a category, return id of the category
 function akseki_get_level_from_id($id,$idtype,$pillarorlevel="level"){
-	//get the category objects
+	// The statement category (level › pillar › mechanism) of a post, or the category itself.
+	$gpa = null;
 	if($idtype=="post"){
-		$descats = get_categories(array('child_of' => 7));
-		$cats = wp_list_pluck($descats, 'slug');
-
-		$ftn_categories = get_the_category($id);
-
-		foreach($ftn_categories as $cat){
-			$aa[] = $cat->slug;
-		}		
-		$current_slug = array_intersect($aa, $cats);
-		if(empty($current_slug)){
-			$return = '';
+		$cats = wp_list_pluck(get_categories(array('child_of' => 7)), 'slug');
+		$aa   = wp_list_pluck((array) get_the_category($id), 'slug');
+		$current_slug = array_values(array_intersect($aa, $cats)); // the first match, wherever it is
+		if($current_slug){
+			$gpa = get_category_by_slug($current_slug[0]);
 		}
-		$gpa = get_category_by_slug($current_slug[0]);
-
-		
 	}elseif($idtype=="category"){
 		$gpa = get_category($id);
-	}else{
-		$return = '';
+	}
+	if(!$gpa || is_wp_error($gpa)){
+		return ''; // not in a statement category
 	}
 
 	$gpa_anc = get_ancestors($gpa->term_id,'category');
@@ -1405,8 +1427,8 @@ function akseki_get_level_from_id($id,$idtype,$pillarorlevel="level"){
 	}
 
 	if($pillarorlevel=="pillar"){
-		$parent = get_category($gpa->parent);
-		$pn = $parent->slug;
+		$parent = $gpa->parent ? get_category($gpa->parent) : null;
+		$pn = ($parent && !is_wp_error($parent)) ? (string) $parent->slug : '';
 		if(str_contains($pn,"political")){
 			$levid=63;
 		}elseif(str_contains($pn,"economic")){
@@ -1415,16 +1437,6 @@ function akseki_get_level_from_id($id,$idtype,$pillarorlevel="level"){
 			$levid=54;
 		}
 	}else{
-		if(in_array(41,$gpa_anc)){//summit
-			$levid=41;
-		}elseif(in_array(43,$gpa_anc)){//ministerial
-			$levid=43;
-		}elseif(in_array(280,$gpa_anc)){//som
-			$levid=280;
-		}elseif(in_array(295,$gpa_anc)){//other
-			$levid=295;
-		}
-
 		if(in_array(41,$gpa_anc)){//summit
 			$levid=41;
 		}elseif(in_array(43,$gpa_anc)){//ministerial
@@ -1442,13 +1454,8 @@ function akseki_get_level_from_id($id,$idtype,$pillarorlevel="level"){
 		}elseif(in_array(399,$gpa_anc)){//other tracks
 			$levid=399;
 		}
-
 	}
-	$return = '';
-	if(isset($levid)){
-		$return=$levid;
-	}
-	return $return;
+	return isset($levid) ? $levid : '';
 }
 
 //shortcode to display list of categories
@@ -1603,6 +1610,7 @@ function akseki_get_future_post_in_category($catid){
 			array_push($return, get_the_ID());
 		endwhile;
 	endif;
+	wp_reset_postdata(); // give the page its own post back
 	return $return;
 }
 
@@ -1735,13 +1743,15 @@ add_shortcode( 'logincheck', '__return_empty_string' );
  * wp_safe_redirect() refuse other hosts, so the referrer can't be used to
  * send people to another website (open redirect).
  */
-add_action( 'wp_login_failed', 'my_front_end_login_fail' );
-function my_front_end_login_fail( $username ) {
+add_action( 'wp_login_failed', 'my_front_end_login_fail', 10, 2 );
+function my_front_end_login_fail( $username, $error = null ) {
 	$referrer = wp_get_referer(); // false unless it is a URL on this site
 	if ( ! $referrer || false !== strpos( $referrer, 'wp-login' ) || false !== strpos( $referrer, 'wp-admin' ) ) {
 		return;
 	}
-	wp_safe_redirect( add_query_arg( 'loginf', 'failed', $referrer ) );
+	// Why it failed (wrong password, sign-in paused, account closed…), so the page can say so.
+	$reason = function_exists( 'apt_login_fail_reason' ) ? apt_login_fail_reason( $error ) : 'failed';
+	wp_safe_redirect( add_query_arg( 'loginf', $reason, remove_query_arg( 'loginf', $referrer ) ) );
 	exit;
 }
 /*
@@ -1768,7 +1778,12 @@ function apt_login_form_shortcode( $atts ) {
 	}
 	$atts = (array) $atts;
 	// Back from a wrong password (see my_front_end_login_fail()).
-	$failed = isset( $_GET['loginf'] ) ? '<p class="apt-login-failed" role="alert">' . esc_html__( 'Failed password. Please try again.', 'akseki-vi' ) . '</p>' : ''; // phpcs:ignore WordPress.Security.NonceVerification -- display only
+	$failed = '';
+	if ( isset( $_GET['loginf'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- display only
+		$failed = function_exists( 'apt_mem_login_message' )
+			? str_replace( 'apt-mem-notice is-error', 'apt-login-failed', apt_mem_login_message( sanitize_key( wp_unslash( $_GET['loginf'] ) ) ) ) // phpcs:ignore WordPress.Security.NonceVerification
+			: '<p class="apt-login-failed" role="alert">' . esc_html__( 'Failed password. Please try again.', 'akseki-vi' ) . '</p>';
+	}
 	// Quotes typed in the visual editor can arrive as curly quotes.
 	foreach ( $atts as $k => $v ) {
 		$atts[ $k ] = preg_replace( '/^[\s"\'\x{201C}\x{201D}\x{2018}\x{2019}\x{2033}]+|[\s"\'\x{201C}\x{201D}\x{2018}\x{2019}\x{2033}]+$/u', '', (string) $v );
@@ -1835,16 +1850,33 @@ if ( ! defined( 'APT_TOOLKIT_VERSION' ) ) {
 	}
 }
 // Posts → Categories: a "Theme" dropdown that edits the theme pages' tpc_topics.
-require_once get_template_directory() . '/inc/category-themes.php';
+if ( is_file( get_template_directory() . '/inc/category-themes.php' ) ) { require_once get_template_directory() . '/inc/category-themes.php'; } // skipped if not uploaded
 // Post edit screen: a "Statement settings" box for the special tags (SM_, SC_, hasnocontent …).
-require_once get_template_directory() . '/inc/statement-settings.php';
+if ( is_file( get_template_directory() . '/inc/statement-settings.php' ) ) { require_once get_template_directory() . '/inc/statement-settings.php'; } // skipped if not uploaded
 // Tools → Content check: what needs an editor's attention.
-require_once get_template_directory() . '/inc/content-check.php';
+if ( is_file( get_template_directory() . '/inc/content-check.php' ) ) { require_once get_template_directory() . '/inc/content-check.php'; } // skipped if not uploaded
 // No emoji script; admin area for editors only (were plugins).
-require_once get_template_directory() . '/inc/site-tweaks.php';
-require_once get_template_directory() . '/inc/news-page.php';
+if ( is_file( get_template_directory() . '/inc/site-tweaks.php' ) ) { require_once get_template_directory() . '/inc/site-tweaks.php'; } // skipped if not uploaded
+if ( is_file( get_template_directory() . '/inc/news-page.php' ) ) { require_once get_template_directory() . '/inc/news-page.php'; } // skipped if not uploaded
 // Appearance → Home page content: About text, figures, cooperation cards, contact.
-require_once get_template_directory() . '/inc/home-content.php';
+if ( is_file( get_template_directory() . '/inc/home-content.php' ) ) { require_once get_template_directory() . '/inc/home-content.php'; } // skipped if not uploaded
+// New-edition alert: an ASEANstats publication newer than the one the figures cite.
+if ( is_file( get_template_directory() . '/inc/edition-watch.php' ) ) { require_once get_template_directory() . '/inc/edition-watch.php'; } // skipped if not uploaded
+// APT mechanisms: the reference list compared with the categories (Content check, section 9).
+if ( is_file( get_template_directory() . '/inc/mechanisms.php' ) ) { require_once get_template_directory() . '/inc/mechanisms.php'; } // skipped if not uploaded
+if ( is_file( get_template_directory() . '/inc/summits.php' ) ) { require_once get_template_directory() . '/inc/summits.php'; } // skipped if not uploaded
+if ( is_file( get_template_directory() . '/inc/alt-text.php' ) ) { require_once get_template_directory() . '/inc/alt-text.php'; } // skipped if not uploaded
+// Fallbacks used by templates, should a file above be missing on the server.
+if ( ! function_exists( 'apt_sumpage_url' ) ) {
+	function apt_sumpage_url() {
+		return get_category_link( 41 );
+	}
+}
+if ( ! function_exists( 'apt_mechpage_url' ) ) {
+	function apt_mechpage_url() {
+		return home_url( '/about-apt/areas-of-cooperation/' ) . '#mechanisms';
+	}
+}
 
 /*
  * Search results: sort by relevance (default), newest or oldest (?sort=).
@@ -1910,11 +1942,12 @@ function addExtraFieldToCat(){
     <?php
 
 }
-add_action ( 'edit_category_form_fields', 'addExtraFieldToCat');
+add_action ( 'category_edit_form_fields', 'addExtraFieldToCat'); // the current name of the hook (edit_category_form_fields is deprecated)
 
 function saveCategoryFields() {
-    if ( isset( $_POST['cat_extra'] ) ) {
-        update_term_meta($_POST['tag_ID'], '_catextra', $_POST['cat_extra']);
+    if ( isset( $_POST['cat_extra'], $_POST['tag_ID'] ) && current_user_can( 'manage_categories' ) ) { // WordPress checked the form's nonce before 'edited_category'
+        $extra = sanitize_key( wp_unslash( $_POST['cat_extra'] ) );
+        update_term_meta( (int) $_POST['tag_ID'], '_catextra', in_array( $extra, array( 'has_no_listing', 'inactive' ), true ) ? $extra : '' );
     }
 }
 add_action ( 'edited_category', 'saveCategoryFields');
@@ -2231,7 +2264,7 @@ add_action( 'wp_head', function () {
  *
  * @param string $heading_tag h2 or h3, to fit the page's heading outline.
  */
-function apt_news_card_html( $heading_tag = 'h3' ) {
+function apt_news_card_html( $heading_tag = 'h3', $img_attr = array() ) {
 	$heading_tag = in_array( $heading_tag, array( 'h2', 'h3', 'h4' ), true ) ? $heading_tag : 'h3';
 	$latest = array();
 	$latest['title'] = get_the_title();
@@ -2244,6 +2277,7 @@ function apt_news_card_html( $heading_tag = 'h3' ) {
 
 	// Level
 	$levobj=get_category(akseki_get_level_from_id($latest['id'],'post'));
+	if ( is_wp_error( $levobj ) ) { $levobj = null; } // no level: get_category() gives an error object
 	if($levobj){
 		$ll='<div class="news-meta-item"><dt class="meta-label">Level:</dt> <dd><a href="'.get_category_link($levobj->term_id).'">'.$levobj->name.'</a></dd></div>';
 	}else{
@@ -2252,7 +2286,8 @@ function apt_news_card_html( $heading_tag = 'h3' ) {
 
 	// Pillar
 	$pilobj=get_category(akseki_get_level_from_id($latest['id'],'post','pillar'));
-	if($pilobj && '' !== trim($pilobj->name)){
+	if ( is_wp_error( $pilobj ) ) { $pilobj = null; }
+	if($pilobj && '' !== trim((string) $pilobj->name)){
 		$lp='<a class="apt-tag news-card-tag pillar-'.apt_pillar_key($pilobj->name).'" href="'.get_category_link($pilobj->term_id).'">'.$pilobj->name.'</a>';
 	}else{
 		$lp='';
@@ -2285,14 +2320,30 @@ function apt_news_card_html( $heading_tag = 'h3' ) {
 	} elseif ( $levobj && 'Summit Level Statements' === $levobj->name ) {
 	$card_class = 'news-card-summit';
 	}
-	$st = ( $latest['shortname'] !== $latest['title'] ) ? '<p class="news-card-subtitle">' . $latest['title'] . '</p>' : '';
-	// Backdrop (blurred): the small thumbnail is enough. Photo: responsive; no photo: the flags image.
-	$thethumb = has_post_thumbnail( $latest['id'] ) ? get_the_post_thumbnail_url( $latest['id'], 'thumbnail' ) : wp_get_attachment_image_url( 1007, 'thumbnail' );
-	$apt_img = apt_post_image_html( $latest['id'], 'medium_large', '(max-width: 600px) 92vw, 380px', array( 'class' => 'news-card-image' ) );
+	// The full title under the short name, unless it only spells the same name
+	// out ("29th APT Summit" / "29th ASEAN Plus Three (APT) Summit").
+	$same_name = function ( $t ) {
+		$t = strtolower( html_entity_decode( wp_strip_all_tags( $t ), ENT_QUOTES, 'UTF-8' ) );
+		$t = preg_replace( '/asean\s*plus\s*three\s*\(apt\)|asean\s*plus\s*three|asean\s*\+\s*3/', 'apt', $t );
+		return preg_replace( '/[^a-z0-9+]/', '', $t );
+	};
+	$st = ( $same_name( $latest['shortname'] ) !== $same_name( $latest['title'] ) ) ? '<p class="news-card-subtitle">' . $latest['title'] . '</p>' : '';
+	// The text sits over the photo. Wide photos fill the card; anything
+	// narrower (posters, text graphics, portraits) is shown whole, with the
+	// text on its own band below so it never covers the image's own text.
+	$img_id  = has_post_thumbnail( $latest['id'] ) ? get_post_thumbnail_id( $latest['id'] ) : 1007;
+	$img_md  = wp_get_attachment_metadata( $img_id );
+	// 3:2 camera photos and wider fill the card (a 3:2 loses a little at the
+	// top and bottom, never the sides); squarer images stay whole, framed by a
+	// blurred copy of themselves.
+	$is_wide = ! empty( $img_md['width'] ) && ! empty( $img_md['height'] ) && $img_md['width'] / $img_md['height'] >= 1.45;
+	$card_class .= $is_wide ? ' news-card--photo' : ' news-card--graphic';
+	$backdrop = $is_wide ? '' : (string) wp_get_attachment_image_url( $img_id, 'thumbnail' );
+	$apt_img = apt_post_image_html( $latest['id'], 'large', '(max-width: 991px) 92vw, 760px', array_merge( array( 'class' => 'news-card-image' ), (array) $img_attr ) );
 	$topic = ( $latest['category'] && ! is_wp_error( $latest['category'] ) )
 	? '<div class="news-meta-item"><dt class="meta-label">Topic:</dt> <dd><a href="' . esc_url( get_category_link( $latest['category'] ) ) . '">' . $latest['category']->description . '</a></dd></div>'
 	: '';
-	return '<article class="news-card ' . $card_class . '" id="card_com-' . get_the_ID() . '"' . ( $thethumb ? ' style="--card-img: url(&quot;' . esc_url( $thethumb ) . '&quot;)"' : '' ) . '>'
+	return '<article class="news-card ' . $card_class . '" id="card_com-' . get_the_ID() . '"' . ( $backdrop ? ' style="--card-img: url(&quot;' . esc_url( $backdrop ) . '&quot;)"' : '' ) . '>'
 	. $apt_img
 	. '<header class="news-card-header">' . $lp . '<' . $heading_tag . ' class="news-card-title">' . $heading . '</' . $heading_tag . '>' . $st
 	. '<p class="news-card-date">' . akseki_get_the_meta( $latest['id'] ) . '</p></header>'
@@ -2393,6 +2444,146 @@ function apt_statement_meeting_label( $id ) {
 	return $cache[ $id ] = $label;
 }
 
+/*
+ * Summit pages. A meeting that produces several documents (a summit: the
+ * Chairman's Statement and Leaders' Statements) has one page: the post
+ * ticked "Summit marker" in Statement settings. The other published posts of
+ * the same meeting (same meeting series, same day) are its outcome documents:
+ * listed on that page with a button to open each PDF, and folded into it in
+ * lists (home page, meeting lists, the sidebar), so visitors see one entry
+ * per summit. Each document keeps its own page (search, links) with a note
+ * pointing to the summit page.
+ */
+
+/**
+ * The summit a post belongs to: [ 'main' => marker post ID, 'docs' => [ the
+ * other post IDs, oldest first ] ], or null if its meeting has no marker.
+ */
+function apt_summit_group( $id ) {
+	static $cache = array();
+	$id = (int) $id;
+	if ( array_key_exists( $id, $cache ) ) {
+		return $cache[ $id ];
+	}
+	$cats = wp_list_pluck( get_the_category( $id ), 'term_id' );
+	if ( ! $cats || 'publish' !== get_post_status( $id ) ) {
+		return $cache[ $id ] = null;
+	}
+	$day  = get_the_date( 'Y-m-d', $id );
+	$same = get_posts( array(
+		'category__in'        => $cats,
+		'post_status'         => 'publish',
+		'posts_per_page'      => 20,
+		'orderby'             => 'date ID',
+		'order'               => 'ASC',
+		'ignore_sticky_posts' => true,
+		'no_found_rows'       => true,
+		'date_query'          => array( array( 'year' => (int) substr( $day, 0, 4 ), 'month' => (int) substr( $day, 5, 2 ), 'day' => (int) substr( $day, 8, 2 ) ) ),
+	) );
+	$main = 0;
+	foreach ( $same as $p ) {
+		if ( has_tag( 'marker', $p ) && ! has_tag( 'hasnocontent', $p ) ) {
+			$main = (int) $p->ID;
+			break;
+		}
+	}
+	$group = null;
+	if ( $main ) {
+		$docs = array();
+		foreach ( $same as $p ) {
+			if ( (int) $p->ID !== $main ) {
+				$docs[] = (int) $p->ID;
+			}
+		}
+		$group = array( 'main' => $main, 'docs' => $docs );
+		foreach ( $same as $p ) {
+			$cache[ (int) $p->ID ] = $group;
+		}
+	}
+	return $cache[ $id ] = $group;
+}
+
+/** The page to show for a post in lists: its summit page, or the post itself. */
+function apt_summit_main( $id ) {
+	$g = apt_summit_group( $id );
+	return $g ? $g['main'] : (int) $id;
+}
+
+/** The address of a post's PDF on this site, or ''. */
+function apt_post_pdf_url( $id ) {
+	if ( function_exists( 'apt_alf_find_pdfs' ) ) {
+		$found = apt_alf_find_pdfs( $id );
+		if ( $found ) {
+			return (string) key( $found );
+		}
+	}
+	$content = (string) get_post_field( 'post_content', $id );
+	if ( preg_match( '#(?:href|url|src)=["\']([^"\']+\.pdf)(?:[?\#][^"\']*)?["\']#i', $content, $m ) ) {
+		return html_entity_decode( $m[1] );
+	}
+	return '';
+}
+
+/**
+ * What to call a post's PDF in a list: the text of its link in the post
+ * ("Chairman's Statement"), or the post's title when the link only says
+ * "PDF", "Download" and the like.
+ */
+function apt_post_pdf_label( $id, $pdf ) {
+	$content = (string) get_post_field( 'post_content', $id );
+	$file    = preg_quote( basename( (string) wp_parse_url( $pdf, PHP_URL_PATH ) ), '#' );
+	if ( '' !== $file && preg_match( '#<a\s[^>]*href=["\'][^"\']*' . $file . '[^"\']*["\'][^>]*>(.*?)</a>#is', $content, $m ) ) {
+		$text = trim( preg_replace( '/\s+/u', ' ', html_entity_decode( wp_strip_all_tags( $m[1] ), ENT_QUOTES, 'UTF-8' ) ) );
+		$text = trim( preg_replace( '/\s*[\(\[]?\s*(pdf|download|\d+(\.\d+)?\s*[km]b)\s*[\)\]]?\s*$/iu', '', $text ) );
+		if ( mb_strlen( $text ) >= 8 && ! preg_match( '/^(click|here|download|read|open|view|full|the full)\b/i', $text ) ) {
+			return $text;
+		}
+	}
+	return wp_strip_all_tags( get_the_title( $id ) );
+}
+
+/**
+ * A short name for a summit document on a button: its own short name
+ * ("Maritime Trade And Logistics Connectivity"), else its title without the
+ * parts every one of them shares ("Chair's Statement of the 29th ASEAN Plus
+ * Three Summit" → "Chair's Statement").
+ */
+function apt_hero_doc_label( $id ) {
+	$sm = trim( wp_strip_all_tags( (string) akseki_get_sm( $id ) ) );
+	if ( '' !== $sm && ! preg_match( '/summit/i', $sm ) ) {
+		return html_entity_decode( $sm, ENT_QUOTES, 'UTF-8' );
+	}
+	$t = html_entity_decode( wp_strip_all_tags( get_the_title( $id ) ), ENT_QUOTES, 'UTF-8' );
+	$t = preg_replace( '/^ASEAN Plus Three Leaders[’\'`]?s?\s+Statement\s+on\s+/iu', '', $t );
+	$t = preg_replace( '/\s+of\s+the\s+.*Summit$/iu', '', $t );
+	return mb_strtoupper( mb_substr( $t, 0, 1 ) ) . mb_substr( $t, 1 );
+}
+
+/**
+ * The summit's documents as a list: each title with a button that opens its
+ * PDF (or its page when it has none). $with_main: the marker post's own PDF
+ * first (on the summit page, where its text is the description).
+ */
+function apt_summit_docs_html( $group, $with_main = false, $class = 'apt-summit-docs' ) {
+	$ids = $group['docs'];
+	if ( $with_main && apt_post_pdf_url( $group['main'] ) ) {
+		array_unshift( $ids, $group['main'] );
+	}
+	if ( ! $ids ) {
+		return '';
+	}
+	$out = '<ul class="' . esc_attr( $class ) . '">';
+	foreach ( $ids as $doc ) {
+		$pdf   = apt_post_pdf_url( $doc );
+		$title = $pdf && $doc === $group['main'] ? apt_post_pdf_label( $doc, $pdf ) : wp_strip_all_tags( get_the_title( $doc ) );
+		$out  .= '<li>' . ( $pdf
+			? '<a class="apt-summit-doc" href="' . esc_url( $pdf ) . '" target="_blank" rel="noopener"><span class="apt-summit-doc-title">' . esc_html( $title ) . '</span><span class="apt-summit-doc-type">PDF<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'akseki-vi' ) . '</span></span></a>'
+			: '<a class="apt-summit-doc" href="' . esc_url( get_permalink( $doc ) ) . '"><span class="apt-summit-doc-title">' . esc_html( $title ) . '</span></a>' )
+			. '</li>';
+	}
+	return $out . '</ul>';
+}
+
 /**
  * One statement row: the meeting's short name and year on the left, the full
  * title (linked unless upcoming) and place/date on the right. Used by meeting
@@ -2408,6 +2599,10 @@ function apt_statement_meeting_label( $id ) {
  */
 function apt_statement_row_html( $id, $heading_tag = 'h2', $when = 'year' ) {
 	$heading_tag = in_array( $heading_tag, array( 'h2', 'h3', 'h4' ), true ) ? $heading_tag : 'h2';
+	$summit      = apt_summit_group( $id );
+	if ( $summit && (int) $id !== $summit['main'] ) {
+		return ''; // listed under its summit's row
+	}
 	$sm      = akseki_get_sm( $id );
 	$sc      = akseki_get_sc_raw( $id );
 	$future  = get_the_date( 'Y-m-d H:i:s', $id ) > current_time( 'Y-m-d H:i:s' );
@@ -2438,7 +2633,9 @@ function apt_statement_row_html( $id, $heading_tag = 'h2', $when = 'year' ) {
 	return '<li class="list-group-item apt-statement-row' . ( $future ? ' thefuturepost is-upcoming' : '' ) . '">'
 		. '<div class="apt-statement-when"><span class="apt-statement-short">' . $label . '</span><span class="apt-statement-year">' . $year . '</span></div>'
 		. '<div class="apt-statement-main"><' . $heading_tag . ' class="apt-statement-title">' . $link . '</' . $heading_tag . '>'
-		. '<p class="akseki-meta">' . $meta . '</p></div></li>';
+		. '<p class="akseki-meta">' . $meta . '</p>'
+		. ( $summit ? apt_summit_docs_html( $summit, false, 'apt-summit-docs apt-summit-docs--row' ) : '' )
+		. '</div></li>';
 }
 
 /**
@@ -2661,3 +2858,280 @@ function apt_overview_help_box() {
 	<p style="margin:10px 0 0">If something looks wrong, use <em>Revisions</em> (in the Page panel) to go back to the previous version.</p>
 	<?php
 }
+
+/*
+ * Members shortcut (header and footer): the Members page of the APT Toolkit.
+ * Pages are cached for the public (WP Super Cache, Sucuri), so the header is
+ * the same for everyone: a person icon. A member's browser then shows their
+ * initials, from the cookie set here at sign-in, which holds only the
+ * initials (no name, no login details) and is removed at sign-out.
+ */
+function apt_members_url() {
+	if ( ! function_exists( 'apt_mem_page_id' ) || ! apt_mem_page_id() ) {
+		return '';
+	}
+	return get_permalink( apt_mem_page_id() );
+}
+function apt_member_initials( $user ) {
+	$name  = trim( (string) ( $user->display_name ? $user->display_name : $user->user_login ) );
+	$words = preg_split( '/[\s._@-]+/u', $name, -1, PREG_SPLIT_NO_EMPTY );
+	$ini   = '';
+	foreach ( array_slice( $words, 0, 2 ) as $w ) {
+		$ini .= mb_substr( $w, 0, 1 );
+	}
+	$ini = strtoupper( remove_accents( $ini ) );
+	$ini = preg_replace( '/[^A-Z]/', '', $ini );
+	return '' !== $ini ? substr( $ini, 0, 2 ) : 'M';
+}
+function apt_member_cookie( $value, $expire ) {
+	if ( headers_sent() ) {
+		return;
+	}
+	setcookie( 'apt_member_ini', $value, array( 'expires' => $expire, 'path' => COOKIEPATH ? COOKIEPATH : '/', 'domain' => COOKIE_DOMAIN, 'secure' => is_ssl(), 'httponly' => false, 'samesite' => 'Lax' ) );
+}
+add_action( 'wp_login', function ( $login, $user ) {
+	if ( user_can( $user, 'apt_read_limited' ) ) {
+		apt_member_cookie( apt_member_initials( $user ), time() + 14 * DAY_IN_SECONDS );
+	}
+}, 20, 2 );
+add_action( 'wp_logout', function () {
+	apt_member_cookie( '', time() - YEAR_IN_SECONDS );
+} );
+
+/**
+ * Flickr albums and photos: embedded with Flickr's own player
+ * (embedr.flickr.com), built from the link itself. WordPress normally asks
+ * Flickr's server for the embed, and Flickr does not answer this site's
+ * server, so the Flickr block failed ("Sorry, this content could not be
+ * embedded") in the editor and on new posts. An embed handler runs before
+ * that request, in the editor's preview and on the page alike.
+ * Short flic.kr links still go the usual way: use the full flickr.com link.
+ */
+wp_embed_register_handler(
+	'apt_flickr',
+	'#^https?://(?:www\.)?flickr\.com/photos/[^/]+/(?:(?:albums|sets)/(\d+)|(\d+))#i',
+	function ( $m, $attr, $url ) {
+		$album = ! empty( $m[1] );
+		$id    = $album ? $m[1] : $m[2];
+		$src   = 'https://embedr.flickr.com/' . ( $album ? 'photosets/' : 'photos/' ) . rawurlencode( $id );
+		return '<iframe class="apt-flickr" src="' . esc_url( $src ) . '" width="800" height="600" title="' . esc_attr( $album ? 'Flickr photo album' : 'Flickr photo' ) . '" style="border:0;width:100%;max-width:800px;height:auto;aspect-ratio:4/3" allowfullscreen loading="lazy"></iframe>';
+	}
+);
+
+/**
+ * Post content: drop empty headings and empty links left over from old
+ * editing (a screen reader announces them as a bare "heading" or "link",
+ * WCAG 1.3.1 / 2.4.4). Elements with an id or name are kept: they may be
+ * jump targets. Only what is shown changes; the posts themselves don't.
+ */
+add_filter( 'the_content', function ( $html ) {
+	if ( is_admin() || false === strpos( $html, '</' ) ) {
+		return $html;
+	}
+	$empty = '(?:\s|&nbsp;|&#160;|<br\s*/?>)*';
+	$out   = preg_replace(
+		array(
+			'~<h([1-6])\b(?![^>]*\b(?:id|name)=)[^>]*>' . $empty . '</h\1>~i',
+			'~<a\b(?=[^>]*\bhref=)(?![^>]*\b(?:id|name)=)[^>]*>' . $empty . '</a>~i',
+		),
+		'',
+		$html
+	);
+	return is_string( $out ) ? $out : $html; // never lose the content if a pattern fails
+}, 20 );
+
+/**
+ * Posts that only stand for something elsewhere: "hasnocontent" (a meeting
+ * without its own text: its meeting category lists it) and "hyperlinked"
+ * (the statement is published on another site, its "source" field). These
+ * used to load an empty page and then jump on with a script, so Google
+ * crawled 360-odd empty pages ("Crawled – currently not indexed"). Now the
+ * server answers with a permanent redirect (301), and the posts are left out
+ * of the sitemap. The script in template-parts/detail.php stays as a fallback.
+ */
+
+/** The listing a post belongs to: [ level key ('summit', 'ministerial', … or 'other'), category ID ]. Same rules as template-parts/detail.php. */
+function apt_post_listing( $post_id ) {
+	$slugs  = wp_list_pluck( get_the_category( $post_id ), 'slug' );
+	$groups = array(
+		'summit'      => array( 'summit-level-statements' ),
+		'ministerial' => akseki_get_ministrial_categories(),
+		'som'         => array_merge( (array) akseki_get_dg_categories(), array() ),
+		'cpr'         => array( 'cpr-level' ),
+		'som2'        => (array) akseki_get_som_categories(),
+		'wg'          => (array) akseki_get_wg_categories(),
+		'otl'         => (array) akseki_get_othlev_categories(),
+		'ott'         => (array) akseki_get_ott_categories(),
+	);
+	foreach ( $groups as $level => $cats ) {
+		$hit = array_intersect( (array) $cats, $slugs );
+		if ( $hit ) {
+			if ( in_array( 'work-plans-and-plans-of-action', $slugs, true ) ) {
+				return array( $level, 9 ); // the Work Plans category
+			}
+			$cat = get_category_by_slug( reset( $hit ) );
+			return array( 'som2' === $level ? 'som' : $level, $cat ? (int) $cat->term_id : 0 );
+		}
+	}
+	return array( 'other', 0 );
+}
+
+/** Where a post redirects to, or ''. */
+function apt_post_redirect_target( $post_id ) {
+	if ( has_tag( 'hasnocontent', $post_id ) ) {
+		list( $level, $cat ) = apt_post_listing( $post_id );
+		if ( 'other' !== $level && $cat ) {
+			return get_category_link( $cat );
+		}
+	}
+	if ( has_tag( 'hyperlinked', $post_id ) ) {
+		$source = get_post_custom_values( 'source', $post_id );
+		if ( ! empty( $source[0] ) && preg_match( '#^https?://#i', trim( $source[0] ) ) ) {
+			return trim( $source[0] );
+		}
+	}
+	return '';
+}
+
+add_action( 'template_redirect', function () {
+	if ( ! is_singular( 'post' ) || is_preview() ) {
+		return;
+	}
+	$to = apt_post_redirect_target( get_queried_object_id() );
+	if ( '' !== $to ) {
+		wp_redirect( esc_url_raw( $to ), 301, 'apt-v2' ); // phpcs:ignore WordPress.Security.SafeRedirect -- the target is the post's own category or its recorded source
+		exit;
+	}
+}, 5 );
+
+/** IDs of the posts that redirect. Cached for 12 hours; cleared when a post is saved. */
+function apt_redirecting_post_ids() {
+	$ids = get_transient( 'apt_redirecting_posts' );
+	if ( is_array( $ids ) ) {
+		return $ids;
+	}
+	$ids = array();
+	$tagged = get_posts( array( 'tag_slug__in' => array( 'hasnocontent', 'hyperlinked' ), 'posts_per_page' => -1, 'fields' => 'ids', 'post_status' => 'publish', 'no_found_rows' => true ) );
+	foreach ( $tagged as $id ) {
+		if ( '' !== apt_post_redirect_target( $id ) ) {
+			$ids[] = (int) $id;
+		}
+	}
+	set_transient( 'apt_redirecting_posts', $ids, 12 * HOUR_IN_SECONDS );
+	return $ids;
+}
+add_action( 'save_post_post', function () {
+	delete_transient( 'apt_redirecting_posts' );
+} );
+
+/*
+ * Retired pages whose content now lives elsewhere: their address goes there
+ * (301), and they are left out of the sitemaps. Not moved to the bin, as
+ * other pages sit under them. /resources/ repeated About, the Overview, the
+ * Key Documents page and the mechanisms list on Areas of Cooperation; its
+ * Statements and Declarations page repeated the category page; Agreements,
+ * Work Plans and Other Documents were empty (their lists needed templates of
+ * the old theme) and the Key Documents page lists the same documents.
+ */
+function apt_retired_pages() {
+	return array(
+		'resources'                            => 'resources/key-documents-guiding-the-cooperation',
+		'resources/statements-and-declarations' => 'category:7', // the Statements and Declarations category page
+		// These three showed nothing (their lists needed the old theme's
+		// Shortcodes Ultimate templates): their section of Key Documents.
+		'resources/agreements'                     => 'resources/key-documents-guiding-the-cooperation#agreements',
+		'resources/work-plans-and-plans-of-action' => 'resources/key-documents-guiding-the-cooperation#work-plans',
+		'other-documents'                          => 'resources/key-documents-guiding-the-cooperation#other-documents',
+		// Old lists under the Statements page (two out of date, two empty).
+		'resources/statements-and-declarations/summit-level-statements'      => 'category:41',
+		'resources/statements-and-declarations/ministerial-level-statements' => 'category:43',
+		'resources/statements-and-declarations/som-level-statements'         => 'category:280',
+		'resources/statements-and-declarations/other-levels'                 => 'category:7',
+	);
+}
+/** Where a retired page goes: a page path (with an optional #section), or "category:ID". '' if it isn't there. */
+function apt_retired_target( $to ) {
+	if ( 0 === strpos( $to, 'category:' ) ) {
+		$link = get_category_link( (int) substr( $to, 9 ) );
+		return is_wp_error( $link ) ? '' : $link;
+	}
+	$parts = explode( '#', $to, 2 );
+	$page  = get_page_by_path( $parts[0] );
+	return $page ? get_permalink( $page ) . ( isset( $parts[1] ) ? '#' . $parts[1] : '' ) : '';
+}
+
+/*
+ * Once, the first time an administrator opens the dashboard after this is
+ * uploaded: the menu items under "Key Documents Guiding the Cooperation" go
+ * (the page itself now shows the work plans, agreements and other documents).
+ */
+add_action( 'admin_init', function () {
+	if ( get_option( 'apt_keydocs_menu_v1' ) || ! current_user_can( 'edit_theme_options' ) ) {
+		return;
+	}
+	$page = get_page_by_path( 'resources/key-documents-guiding-the-cooperation' );
+	if ( ! $page ) {
+		return;
+	}
+	foreach ( (array) get_nav_menu_locations() as $menu ) {
+		$items   = (array) wp_get_nav_menu_items( (int) $menu );
+		$parents = array();
+		foreach ( $items as $it ) {
+			if ( ( 'page' === $it->object && (int) $it->object_id === (int) $page->ID ) || false !== strpos( (string) $it->url, '/key-documents-guiding-the-cooperation' ) ) {
+				$parents[] = (int) $it->ID;
+			}
+		}
+		foreach ( $items as $it ) {
+			if ( in_array( (int) $it->menu_item_parent, $parents, true ) ) {
+				wp_delete_post( (int) $it->ID, true ); // a menu item
+			}
+		}
+	}
+	update_option( 'apt_keydocs_menu_v1', 1, false );
+} );
+add_action( 'template_redirect', function () {
+	if ( ! is_page() ) {
+		return;
+	}
+	$page = get_queried_object();
+	$path = $page ? get_page_uri( $page ) : '';
+	$map  = apt_retired_pages();
+	if ( isset( $map[ $path ] ) ) {
+		$to = apt_retired_target( $map[ $path ] );
+		if ( $to ) {
+			wp_safe_redirect( $to, 301 );
+			exit;
+		}
+	}
+}, 4 );
+/** IDs of the retired pages (for the sitemaps). */
+function apt_retired_page_ids() {
+	$ids = array();
+	foreach ( array_keys( apt_retired_pages() ) as $path ) {
+		$p = get_page_by_path( $path );
+		if ( $p ) {
+			$ids[] = (int) $p->ID;
+		}
+	}
+	return $ids;
+}
+add_filter( 'wpseo_exclude_from_sitemap_by_post_ids', function ( $ids ) {
+	return array_values( array_unique( array_merge( (array) $ids, apt_retired_page_ids() ) ) );
+} );
+add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
+	if ( 'page' === $post_type ) {
+		$args['post__not_in'] = array_merge( isset( $args['post__not_in'] ) ? (array) $args['post__not_in'] : array(), apt_retired_page_ids() );
+	}
+	return $args;
+}, 10, 2 );
+
+// Not in the sitemaps (Yoast's, and WordPress's own if Yoast is off).
+add_filter( 'wpseo_exclude_from_sitemap_by_post_ids', function ( $ids ) {
+	return array_values( array_unique( array_merge( (array) $ids, apt_redirecting_post_ids() ) ) );
+} );
+add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
+	if ( 'post' === $post_type ) {
+		$args['post__not_in'] = array_merge( isset( $args['post__not_in'] ) ? (array) $args['post__not_in'] : array(), apt_redirecting_post_ids() );
+	}
+	return $args;
+}, 10, 2 );

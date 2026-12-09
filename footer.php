@@ -47,6 +47,9 @@
 						</div>
 
 						<div class="apt-footer-bottom">
+							<?php if ( apt_members_url() ) : ?>
+							<a class="apt-footer-members" href="<?php echo esc_url( apt_members_url() ); ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg><?php esc_html_e( 'Members area', 'akseki-vi' ); ?></a>
+							<?php endif; ?>
 							<span>ASEAN Plus Three Cooperation</span>
 							<span>&copy; <?php echo esc_html( date( 'Y' ) ); ?> ASEAN Plus Three. All rights reserved.</span>
 						</div>

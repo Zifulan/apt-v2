@@ -154,7 +154,7 @@ function apt_news_filters_html( $filters ) {
 		$out .= $chip( $l[0], 'level', $k );
 	}
 	$out .= '</div><div class="nw-group"><label class="nw-label" for="nw-yr">' . esc_html__( 'Year', 'akseki-vi' ) . '</label>'
-		. '<select class="nw-select" id="nw-yr" name="yr" onchange="this.form.submit()"><option value="">' . esc_html__( 'All years', 'akseki-vi' ) . '</option>';
+		. '<select class="nw-select" id="nw-yr" name="yr"><option value="">' . esc_html__( 'All years', 'akseki-vi' ) . '</option>';
 	foreach ( apt_news_years() as $y ) {
 		$out .= '<option value="' . (int) $y . '"' . selected( $filters['yr'], $y, false ) . '>' . (int) $y . '</option>';
 	}
@@ -164,7 +164,8 @@ function apt_news_filters_html( $filters ) {
 			$out .= '<input type="hidden" name="' . esc_attr( $k ) . '" value="' . esc_attr( $filters[ $k ] ) . '">';
 		}
 	}
-	$out .= '<noscript><button type="submit" class="nw-chip">' . esc_html__( 'Show', 'akseki-vi' ) . '</button></noscript></div>';
+	// No submit on change (WCAG 3.2.2): with the keyboard, each arrow press would reload the page.
+	$out .= '<button type="submit" class="nw-chip">' . esc_html__( 'Show', 'akseki-vi' ) . '</button></div>';
 	if ( array_filter( $filters ) ) {
 		$out .= '<a class="nw-clear" href="' . esc_url( get_permalink() ) . '">' . esc_html__( 'Clear filters', 'akseki-vi' ) . '</a>';
 	}
@@ -214,5 +215,6 @@ function apt_news_row_html() {
 		. ( $tag || $kicker ? '<p class="nw-kicker">' . $tag . $kicker . '</p>' : '' )
 		. '<h3 class="nw-title">' . $heading . '</h3>' . $sub
 		. '<p class="news-card-date">' . akseki_get_the_meta( $id ) . '</p>'
+		. ( ( $summit = apt_summit_group( $id ) ) ? apt_summit_docs_html( $summit, false, 'apt-summit-docs apt-summit-docs--row' ) : '' )
 		. '</div></article>';
 }

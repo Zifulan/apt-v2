@@ -56,7 +56,7 @@
 	if(in_array("work-plans-and-plans-of-action",$curcat_slugs)){
 		$the_curcat = 9;//work plan category ID
 	}else{
-		$the_curcat = $the_curcat_obj->term_id;
+		$the_curcat = $the_curcat_obj ? $the_curcat_obj->term_id : 0; // a post outside the statement categories
 	}
 
 	//if has tag "hasnocontent" redirect to its listing
@@ -117,6 +117,19 @@
 						</a>
 					</figure>
 
+					<?php
+					// Summit page: its outcome documents, each opening its PDF.
+					// A document of a summit: a note leading to the summit page.
+					$apt_summit = apt_summit_group( get_the_ID() );
+					if ( $apt_summit && get_the_ID() === $apt_summit['main'] ) {
+						$apt_docs = apt_summit_docs_html( $apt_summit, true );
+						if ( $apt_docs ) {
+							echo '<section class="apt-summit-box" aria-labelledby="apt-summit-docs-title"><h2 id="apt-summit-docs-title" class="apt-summit-box-title">' . esc_html__( 'Outcome documents', 'akseki-vi' ) . '</h2>' . $apt_docs . '</section>'; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside
+						}
+					} elseif ( $apt_summit ) {
+						echo '<p class="apt-summit-note">' . esc_html__( 'Adopted at', 'akseki-vi' ) . ' <a href="' . esc_url( get_permalink( $apt_summit['main'] ) ) . '">' . esc_html( wp_strip_all_tags( get_the_title( $apt_summit['main'] ) ) ) . '</a>. <a class="apt-arrow" href="' . esc_url( get_permalink( $apt_summit['main'] ) ) . '">' . esc_html__( 'All outcome documents', 'akseki-vi' ) . '</a></p>';
+					}
+					?>
 					<div class="entry-content">
 						<?php
 						the_content(
@@ -135,6 +148,7 @@
 						?>
 					</div><!-- .entry-content -->
 					<?php echo apt_public_sources_html( $the_source ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside ?>
+					<?php echo function_exists( 'apt_summit_nav_html' ) ? apt_summit_nav_html( get_the_ID() ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside ?>
 					<style>
 						#post-<?php the_ID(); ?> .wp-block-file object
 						{

@@ -1,53 +1,7 @@
 <?php
-	// Front-page hero: posts tagged "front". First post = feature image,
-	// the next three = "Highlights" row.
-	$ftn_query = new WP_Query( [
-		'tag'            => 'front',
-		'posts_per_page' => 4,
-	] );
-
-
-	$ftn_cats = array_merge(
-		akseki_get_ministrial_categories(),
-		[ akseki_get_dg_categories(), akseki_get_wg_categories(), akseki_get_som_categories(),
-		  akseki_get_othlev_categories(), 'summit-level-statements', 'cpr3' ]
-	);
-
-	$ftn_feature = null;
-	$ftn_highlights = [];
-
-	if ( $ftn_query->have_posts() ) :
-		while ( $ftn_query->have_posts() ) : $ftn_query->the_post();
-			$ftn_ID    = get_the_ID();
-			$ftn_title = strip_tags( get_the_title() );
-
-			// Meeting posts get their short name (e.g. "26th AMAF+3"), others keep the title.
-			$aa = wp_list_pluck( get_the_category(), 'slug' );
-			if ( array_intersect( $aa, $ftn_cats ) ) {
-				$ftn_SM = akseki_get_SM( $ftn_ID );
-				$ftn_short = empty( $ftn_SM ) ? akseki_get_shortname( $ftn_title, $ftn_ID, 7 ) : $ftn_SM;
-			} else {
-				$ftn_short = $ftn_title;
-			}
-
-			$item = [
-				'id'    => $ftn_ID,
-				'short' => $ftn_short,
-				'title' => $ftn_title,
-				'link'  => get_the_permalink(),
-				'meta'  => akseki_get_the_meta( $ftn_ID ),
-			];
-
-			if ( null === $ftn_feature ) {
-				$ftn_feature = $item;
-				// The news carousel below leaves this statement out (no duplicate).
-				$GLOBALS['apt_home_feature_id'] = $ftn_ID;
-			} elseif ( $ftn_ID !== $ftn_feature['id'] ) {
-				$ftn_highlights[] = $item;
-			}
-		endwhile;
-	endif;
-	wp_reset_postdata();
+/**
+ * Home hero: title and flags, the latest news carousel, quick links.
+ */
 ?>
 <section class="apt-hero" aria-labelledby="apt-hero-title">
 	<div class="apt-hero-main">
@@ -56,43 +10,15 @@
 			<?php echo apt_flag_lineup_html( 'apt-hero-flags' ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside ?>
 		</div>
 
-		<?php if ( $ftn_feature ) : ?>
-		<a class="apt-hero-feature" href="<?php echo esc_url( $ftn_feature['link'] ); ?>">
-			<?php /* LCP image: high priority, never lazy; intrinsic size prevents layout shift */ ?>
-			<?php echo apt_post_image_html( $ftn_feature['id'], 'large', '(max-width: 767px) 92vw, (max-width: 1279px) 46vw, 600px', array( 'loading' => 'eager', 'fetchpriority' => 'high' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
-			<span class="apt-hero-feature-label">Latest</span>
-			<span class="apt-hero-feature-cap">
-				<span>
-					<span class="apt-hero-feature-title"><?php echo esc_html( $ftn_feature['title'] ); ?></span>
-				</span>
-				<span class="apt-arrow" aria-hidden="true"></span>
-			</span>
-		</a>
-		<?php endif; ?>
-	</div>
+		<?php get_template_part( 'template-parts/front-news_carousel' ); ?>
 
-	<div class="apt-hero-bottom">
-		<?php if ( $ftn_highlights ) : ?>
-		<h2 class="apt-highlights-title">APT Highlights</h2>
-		<div class="apt-highlights">
-			<?php foreach ( $ftn_highlights as $hl ) : ?>
-			<a class="apt-highlight" href="<?php echo esc_url( $hl['link'] ); ?>" title="<?php echo esc_attr( $hl['title'] ); ?>">
-				<span>
-					<span class="apt-highlight-title"><?php echo wp_kses_post( $hl['short'] ); ?></span>
-					<span class="apt-highlight-meta"><?php echo $hl['meta']; ?></span>
-				</span>
-				<span class="apt-arrow" aria-hidden="true"></span>
-			</a>
-			<?php endforeach; ?>
-		</div>
-		<?php endif; ?>
-
+		<?php /* Quick links: under the flags on wide screens, after the news on phones. */ ?>
 		<nav class="apt-quicklinks" aria-label="Quick links">
 			<span class="apt-quicklinks-label">Quick links:</span>
-			<a class="apt-arrow" href="#front-news">Latest News</a>
-			<a class="apt-arrow" href="#front-about">About ASEAN Plus Three</a>
+			<a class="apt-arrow" href="<?php echo esc_url( home_url( '/overview-of-asean-plus-three-cooperation/' ) ); ?>">Overview</a>
 			<a class="apt-arrow" href="#front-resources">Key Documents</a>
 			<a class="apt-arrow" href="#front-events">Upcoming Agenda</a>
 		</nav>
 	</div>
+
 </section>

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       APT Toolkit
  * Description:       The ASEAN Plus Three site's tools: Members and Limited Access, the Agreed Language finder, Briefing pack, Source watch, Redirects, Import agenda and the indexing rules. Keeps working if the theme changes.
- * Version:           1.1.1
+ * Version:           1.4.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            ASEAN Plus Three website
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'APT_TOOLKIT_VERSION', '1.1.1' );
+define( 'APT_TOOLKIT_VERSION', '1.4.0' );
 
 // On the request that activates the plugin, the theme's copy may already be
 // loaded; it is used until the next page load.

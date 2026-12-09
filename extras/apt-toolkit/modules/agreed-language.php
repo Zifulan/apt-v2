@@ -900,8 +900,9 @@ function apt_alf_finder_html() {
 		return $o;
 	};
 
-	$out  = '<section class="apt-mem-card apt-alf" id="agreed-language"><h2>' . esc_html__( 'Agreed Language', 'akseki-vi' ) . '</h2>';
-	$out .= '<p class="apt-alf-lead">' . esc_html__( 'Find wording already agreed in ASEAN Plus Three statements and documents, paragraph by paragraph, with a ready citation. Use quotes for an exact phrase: "consistent with WTO rules".', 'akseki-vi' ) . '</p>';
+	$out  = '<section class="apt-mem-card apt-alf" id="agreed-language"><h2>' . esc_html__( 'Reference Search', 'akseki-vi' ) . '</h2>';
+	$out .= '<p class="apt-alf-lead">' . esc_html__( 'Identify language previously used in ASEAN Plus Three documents available on this website.', 'akseki-vi' ) . '</p>';
+	$out .= '<p class="apt-mem-privacy"><em>' . esc_html__( 'Coverage is limited to documents available on this website and may not be exhaustive. Users are advised to refer to the original text before citing.', 'akseki-vi' ) . '</em></p>';
 	if ( ! $count ) {
 		return $out . apt_mem_notice( __( 'The index is being built. Please come back a little later.', 'akseki-vi' ), 'info' ) . '</section>';
 	}

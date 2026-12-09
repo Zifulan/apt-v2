@@ -29,6 +29,9 @@ $latest_query = new WP_Query( apt_news_query_args( $filters, $paged ) );
 				$month = '';
 				while ( $latest_query->have_posts() ) {
 					$latest_query->the_post();
+					if ( apt_summit_main( get_the_ID() ) !== get_the_ID() ) {
+						continue; // listed under its summit
+					}
 					$this_month = get_the_date( 'Y-m' );
 					if ( $this_month !== $month ) {
 						echo ( $month ? '</ul>' : '' ) . '<h2 class="nw-month"><time datetime="' . esc_attr( $this_month ) . '">' . esc_html( get_the_date( 'F Y' ) ) . '</time></h2><ul class="nw-list">';

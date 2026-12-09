@@ -5,7 +5,8 @@
  * Looping (3+ slides) parks an end slide next to the current one with CSS
  * `order` driven by the track's --current property, instead of cloning slides.
  * Controls only start scrolling; all state is derived from where scrolling
- * settles.
+ * settles. With data-autoplay="ms" (the home page) it also moves by itself,
+ * with a pause/play button.
  */
 (function () {
 	'use strict';
@@ -141,8 +142,10 @@
 		}
 
 		// ---- controls ----------------------------------------------------
-		function step(direction) {
-			userScrolled = true;
+		function step(direction, automatic) {
+			if (!automatic) {
+				userScrolled = true;
+			}
 			var base = pending !== null ? pending : current;
 			var target = visualNeighbour(base, direction);
 			if (target === null) {
@@ -278,6 +281,64 @@
 			window.addEventListener('load', align, { once: true });
 		}
 		updateButtons();
+
+		// ---- automatic rotation (data-autoplay="ms") ------------------------
+		// Moves on by itself; waits while the pointer or keyboard focus is on
+		// it or the tab is hidden; stops for good once the visitor moves it
+		// (arrows, markers, swipe). The pause/play button can stop or restart it
+		// (WCAG 2.2.2). Off from the start when reduced motion is asked for.
+		var every = parseInt(root.getAttribute('data-autoplay'), 10) || 0;
+		var toggle = root.querySelector('.apt-carousel-pause');
+		if (every && count > 1 && toggle) {
+			markersNav.appendChild(toggle); // sits at the end of the dots row
+			var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			var playing = !reduce;
+			var held = false; // pointer or focus inside
+			var timer = 0;
+			var label = toggle.querySelector('.screen-reader-text');
+			var render = function () {
+				toggle.classList.toggle('is-paused', !playing);
+				if (label) {
+					label.textContent = playing ? 'Pause the slides' : 'Play the slides';
+				}
+			};
+			var schedule = function () {
+				clearTimeout(timer);
+				if (playing) {
+					timer = setTimeout(function () {
+						if (playing && !held && !document.hidden && pending === null) {
+							step(1, true);
+						}
+						schedule();
+					}, every);
+				}
+			};
+			var stop = function () {
+				if (playing) {
+					playing = false;
+					clearTimeout(timer);
+					render();
+				}
+			};
+			toggle.addEventListener('click', function () {
+				playing = !playing;
+				render();
+				schedule();
+			});
+			[prevBtn, nextBtn].concat(markers).forEach(function (b) { b.addEventListener('click', stop); });
+			['pointerdown', 'wheel', 'touchstart'].forEach(function (type) {
+				track.addEventListener(type, stop, { passive: true });
+			});
+			track.addEventListener('keydown', stop);
+			root.addEventListener('pointerenter', function () { held = true; });
+			root.addEventListener('pointerleave', function () { held = false; });
+			root.addEventListener('focusin', function (e) { held = e.target !== toggle; });
+			root.addEventListener('focusout', function () { held = false; });
+			render();
+			schedule();
+		} else if (toggle) {
+			toggle.hidden = true;
+		}
 	}
 
 	document.querySelectorAll('.apt-carousel').forEach(initCarousel);

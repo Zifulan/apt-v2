@@ -47,6 +47,24 @@
 						<span class="apt-brand-text" aria-hidden="true"><span>ASEAN</span> <span>Plus</span> <span>Three</span></span>
 					</a>
 					<div class="apt-header-actions">
+						<?php if ( apt_members_url() ) : // Members: a person icon; a member's initials once signed in (filled in by the browser, see apt_member_cookie()) ?>
+						<a class="apt-header-btn apt-member-btn" id="apt-member-btn" href="<?php echo esc_url( apt_members_url() ); ?>" aria-label="<?php esc_attr_e( 'Members', 'akseki-vi' ); ?>" data-label="<?php esc_attr_e( 'Members', 'akseki-vi' ); ?>">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+							<span class="apt-member-ini" hidden></span>
+						</a>
+						<script>
+						( function () {
+							var m = document.cookie.match( /(?:^|; )apt_member_ini=([A-Z]{1,2})(?:;|$)/ ), b = document.getElementById( 'apt-member-btn' );
+							if ( m && b ) {
+								b.classList.add( 'is-in' );
+								b.querySelector( '.apt-member-ini' ).textContent = m[1];
+								b.querySelector( '.apt-member-ini' ).hidden = false;
+								b.setAttribute( 'aria-label', 'Members area (' + m[1] + ')' );
+								b.setAttribute( 'data-label', 'Members area' );
+							}
+						} )();
+						</script>
+						<?php endif; ?>
 						<button type="button" class="apt-header-btn" commandfor="apt-search" command="show-modal" aria-label="<?php esc_attr_e( 'Search', 'akseki-vi' ); ?>">
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
 						</button>

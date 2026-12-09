@@ -213,7 +213,8 @@ if($current_id == 5733){
 								foreach($mech as $eachm){
 
 								    //upcoming item
-    								$upcoming_item = akseki_get_future_post_in_category($eachm->term_id)[0];
+    								$upcoming_ids  = akseki_get_future_post_in_category($eachm->term_id);
+    								$upcoming_item = $upcoming_ids ? $upcoming_ids[0] : 0; // none scheduled: no warning
 
     								//latest item
     								$latest_item = latest_post_in_cat($eachm->term_id);

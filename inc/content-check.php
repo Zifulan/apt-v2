@@ -368,6 +368,9 @@ function apt_content_check_page() {
 
 	// 8. Home page content (Appearance → Home page content).
 	$home_due = function_exists( 'apt_home_content_due' ) ? apt_home_content_due() : array();
+	$mech     = function_exists( 'apt_mech_compare' ) ? apt_mech_compare() : array( 'rows' => array(), 'extra' => array() );
+	$mech_bad = count( array_filter( $mech['rows'], function ( $r ) { return 'ok' !== $r[2]; } ) ) + count( $mech['extra'] );
+	$alt_items = function_exists( 'apt_alt_items' ) ? apt_alt_items() : array();
 
 	$summary = array(
 		array( '#apt-cc-ids', __( 'Site structure', 'akseki-vi' ), 0 === $ids_bad, $ids_bad ),
@@ -378,11 +381,13 @@ function apt_content_check_page() {
 		array( '#apt-cc-limited', __( 'Limited Access links outside the protected folder', 'akseki-vi' ), ! $la_links, (int) $la_links ),
 		array( '#apt-cc-shortcodes', __( 'Shortcodes showing as raw text', 'akseki-vi' ), ! $sc['raw'], count( $sc['raw'] ) ),
 		array( '#apt-cc-home', __( 'Home page figures and cards due for a check', 'akseki-vi' ), ! $home_due, count( $home_due ) ),
+		array( '#apt-cc-mech', __( 'Mechanisms compared with the reference list', 'akseki-vi' ), ! $mech_bad, $mech_bad ),
+		array( '#apt-cc-alt', __( 'Images in posts without a description', 'akseki-vi' ), ! $alt_items, count( $alt_items ) ),
 	);
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'Content check', 'akseki-vi' ); ?></h1>
-		<p><?php esc_html_e( 'What needs attention on the site. Nothing here is changed automatically; each item links to where it is fixed.', 'akseki-vi' ); ?></p>
+		<p><?php esc_html_e( 'What needs attention on the site. Nothing here is changed automatically; each item links to where it is fixed, and sections 9 and 10 offer fixes that you tick and apply.', 'akseki-vi' ); ?></p>
 
 		<table class="widefat striped" style="max-width:760px">
 			<tbody>
@@ -553,6 +558,9 @@ function apt_content_check_page() {
 				</tbody>
 			</table>
 		<?php endif; ?>
+
+		<?php echo function_exists( 'apt_mech_section_html' ) ? apt_mech_section_html() : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside ?>
+		<?php echo function_exists( 'apt_alt_section_html' ) ? apt_alt_section_html( $alt_items ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside ?>
 	</div>
 	<?php
 }

@@ -9,6 +9,7 @@
 						<div class="about-links">
 							<a href="<?php echo esc_url( home_url( '/about-apt/history/' ) ); ?>" class="apt-pill apt-pill--light apt-arrow">History</a>
 							<a href="<?php echo esc_url( home_url( '/about-apt/areas-of-cooperation/' ) ); ?>" class="apt-pill apt-pill--light apt-arrow">Areas of Cooperation</a>
+							<a href="<?php echo esc_url( home_url( '/overview-of-asean-plus-three-cooperation/' ) ); ?>" class="apt-pill apt-pill--light apt-arrow">Overview</a>
 						</div>
 				</div>
 			</div>

@@ -17,11 +17,13 @@ function apt_toolkit_modules() {
 		'limited-access-files' => 'apt_limited_write_htaccess', // Limited Access files and documents page
 		'members'              => 'apt_mem_docs_page',          // Members: accounts, requests, access log
 		'agreed-language'      => 'apt_alf_run',                // Agreed Language finder and its index
-		'briefing-pack'        => 'apt_bp_data',                // Briefing pack (Members page)
 		'source-watch'         => 'apt_sw_check',               // Posts → Source watch
 		'redirects'            => 'apt_rd_may_write',           // Tools → Redirects and the 404 log
 		'agenda-import'        => 'apt_ai_read_xlsx',           // Posts → Import agenda; Locations: Country
 		'indexing'             => 'apt_is_thin_page',           // keep thin pages out of Google
+		'site-watch'           => 'apt_swt_run',                // Tools → Site watch: what Google sees, file changes, uploads lock
+		'error-log'            => 'apt_el_file',                // Tools → PHP error log: read and empty it without a terminal
+		'overview-links'       => 'apt_ovl_suggest_page',       // Pages → Overview links: link meetings and documents, check links, compare a new PDF
 	);
 }
 
@@ -37,8 +39,10 @@ function apt_toolkit_load( $dir, $url ) {
 	require_once $dir . '/lib/autoload.php';
 
 	foreach ( apt_toolkit_modules() as $module => $marker ) {
-		if ( ! function_exists( $marker ) ) {
-			require_once $dir . '/modules/' . $module . '.php';
+		$file = $dir . '/modules/' . $module . '.php';
+		// A module file not uploaded (yet) is skipped, never a site-wide error.
+		if ( ! function_exists( $marker ) && is_file( $file ) ) {
+			require_once $file;
 		}
 	}
 

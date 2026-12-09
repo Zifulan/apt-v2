@@ -82,22 +82,25 @@ function apt_theme_options_html( $current ) {
 	return $out;
 }
 
-$apt_theme_help = __( 'The theme page this meeting belongs to. Shown as "Theme" on its statements and news cards, and lists the meeting on that theme page.', 'akseki-vi' );
+/** The field's help text (translated when shown, not when this file loads). */
+function apt_theme_help() {
+	return __( 'The theme page this meeting belongs to. Shown as "Theme" on its statements and news cards, and lists the meeting on that theme page.', 'akseki-vi' );
+}
 
 // Add-category form.
-add_action( 'category_add_form_fields', function () use ( $apt_theme_help ) {
+add_action( 'category_add_form_fields', function () {
 	wp_nonce_field( 'apt_category_theme', 'apt_category_theme_nonce' );
 	echo '<div class="form-field"><label for="apt-theme">' . esc_html__( 'Theme', 'akseki-vi' ) . '</label>'
 		. '<select name="apt_theme" id="apt-theme">' . apt_theme_options_html( 0 ) . '</select>' // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside
-		. '<p>' . esc_html( $apt_theme_help ) . '</p></div>';
+		. '<p>' . esc_html( apt_theme_help() ) . '</p></div>';
 } );
 
 // Edit-category screen.
-add_action( 'category_edit_form_fields', function ( $term ) use ( $apt_theme_help ) {
+add_action( 'category_edit_form_fields', function ( $term ) {
 	wp_nonce_field( 'apt_category_theme', 'apt_category_theme_nonce' );
 	echo '<tr class="form-field"><th scope="row"><label for="apt-theme">' . esc_html__( 'Theme', 'akseki-vi' ) . '</label></th><td>'
 		. '<select name="apt_theme" id="apt-theme">' . apt_theme_options_html( apt_category_theme_id( $term->slug ) ) . '</select>' // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside
-		. '<p class="description">' . esc_html( $apt_theme_help ) . '</p></td></tr>';
+		. '<p class="description">' . esc_html( apt_theme_help() ) . '</p></td></tr>';
 } );
 
 // Remember a category's slug before it is saved, to follow a rename.

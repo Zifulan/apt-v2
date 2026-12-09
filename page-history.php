@@ -17,6 +17,7 @@ get_header();
 			<nav class="apt-related-links" aria-label="<?php esc_attr_e( 'More about ASEAN Plus Three', 'akseki-vi' ); ?>">
 				<a class="apt-pill apt-arrow" href="<?php echo esc_url( home_url( '/about-apt/' ) ); ?>"><?php esc_html_e( 'About ASEAN Plus Three', 'akseki-vi' ); ?></a>
 				<a class="apt-pill apt-arrow" href="<?php echo esc_url( home_url( '/about-apt/areas-of-cooperation/' ) ); ?>"><?php esc_html_e( 'Areas of Cooperation', 'akseki-vi' ); ?></a>
+				<a class="apt-pill apt-arrow" href="<?php echo esc_url( apt_sumpage_url() ); ?>"><?php esc_html_e( 'APT Summits', 'akseki-vi' ); ?></a>
 			</nav>
 			<?php endwhile; ?>
 		</div>

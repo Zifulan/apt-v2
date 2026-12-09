@@ -188,9 +188,31 @@ function apt_mem_create_table() {
 	) " . $wpdb->get_charset_collate() . ';' );
 }
 
+/**
+ * The visitor's real IP. Behind the Sucuri firewall every request comes
+ * from Sucuri's own addresses; the visitor's is in the X-Sucuri-ClientIP
+ * header, which is trusted only when the request really comes from Sucuri
+ * (its published ranges), so it can't be faked by sending the header.
+ */
+function apt_mem_client_ip() {
+	$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+	$sucuri = array( '192.88.134.0/23', '185.93.228.0/22', '66.248.200.0/22', '208.109.0.0/22' );
+	$client = isset( $_SERVER['HTTP_X_SUCURI_CLIENTIP'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_SUCURI_CLIENTIP'] ) ) : '';
+	if ( $client && filter_var( $client, FILTER_VALIDATE_IP ) && filter_var( $remote, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ) {
+		foreach ( $sucuri as $range ) {
+			list( $net, $bits ) = explode( '/', $range );
+			$mask = -1 << ( 32 - (int) $bits );
+			if ( ( ip2long( $remote ) & $mask ) === ( ip2long( $net ) & $mask ) ) {
+				return $client;
+			}
+		}
+	}
+	return $remote;
+}
+
 /** The visitor's IP with the last part removed (enough to tell places apart, not people). */
 function apt_mem_ip() {
-	$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+	$ip = apt_mem_client_ip();
 	if ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ) {
 		return preg_replace( '/\.\d+$/', '.0', $ip );
 	}
@@ -297,7 +319,7 @@ add_shortcode( 'apt_members', function () {
 	);
 	$out = isset( $messages[ $msg ] ) ? apt_mem_notice( $messages[ $msg ][0], $messages[ $msg ][1] ) : '';
 	if ( isset( $_GET['loginf'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-		$out .= apt_mem_notice( __( 'The email or password is not right. Please try again.', 'akseki-vi' ), 'error' );
+		$out .= apt_mem_login_message( sanitize_key( wp_unslash( $_GET['loginf'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
 	}
 
 	if ( ! is_user_logged_in() ) {
@@ -314,6 +336,7 @@ add_shortcode( 'apt_members', function () {
 		$req = '<form method="post" class="apt-mem-form">' . wp_nonce_field( 'apt_mem_request', '_aptmem', true, false )
 			. '<input type="hidden" name="apt_mem_do" value="request">'
 			. '<p class="apt-mem-hp" aria-hidden="true"><label>Leave empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></p>'
+			. apt_mem_bot_fields()
 			. '<p><label for="apt-mem-name">' . esc_html__( 'Full name', 'akseki-vi' ) . '</label><input id="apt-mem-name" name="name" required maxlength="120" autocomplete="name"></p>'
 			. '<p><label for="apt-mem-email">' . esc_html__( 'Official email', 'akseki-vi' ) . '</label><input id="apt-mem-email" type="email" name="email" required maxlength="120" autocomplete="email"></p>'
 			. '<p><label for="apt-mem-org">' . esc_html__( 'Organisation and position', 'akseki-vi' ) . '</label><input id="apt-mem-org" name="org" required maxlength="200" autocomplete="organization"></p>'
@@ -359,11 +382,136 @@ add_shortcode( 'apt_members', function () {
 
 	return $out . $head
 		. ( function_exists( 'apt_alf_finder_html' ) ? apt_alf_finder_html() : '' )
-		. ( function_exists( 'apt_bp_card_html' ) ? apt_bp_card_html() : '' )
 		. '<section class="apt-mem-card"><h2>' . esc_html__( 'Limited Access documents', 'akseki-vi' ) . '</h2>' . $docs
 		. '<p class="apt-mem-privacy">' . esc_html__( 'These documents are for your official work only. Please don\'t share them outside official channels. Downloads are recorded.', 'akseki-vi' ) . '</p></section>'
 		. $account;
 } );
+
+/* ---------- Sign-in problems, said plainly ---------- */
+
+/**
+ * Why a sign-in failed, from the error WordPress or a security plugin gave:
+ * 'locked' (too many attempts: the security plugin has paused sign-in from
+ * this connection), 'closed' (account closed), 'shared' (the old shared
+ * account) or 'failed' (wrong email or password, and anything else).
+ */
+function apt_login_fail_reason( $error ) {
+	if ( ! is_wp_error( $error ) ) {
+		return 'failed';
+	}
+	$codes = $error->get_error_codes();
+	if ( in_array( 'apt_disabled', $codes, true ) ) {
+		return 'closed';
+	}
+	if ( in_array( 'apt_shared_off', $codes, true ) ) {
+		return 'shared';
+	}
+	$text = strtolower( wp_strip_all_tags( implode( ' ', $error->get_error_messages() ) ) );
+	if ( array_intersect( $codes, array( 'user_locked', 'too_many_retries', 'ip_locked', 'locked_out' ) ) || preg_match( '/blocked|locked|too many|temporarily/', $text ) ) {
+		return 'locked';
+	}
+	return 'failed';
+}
+
+/** The message for a failed sign-in (HTML, with what to do next). */
+function apt_mem_login_message( $reason ) {
+	$reset   = '<a href="' . esc_url( wp_lostpassword_url( function_exists( 'apt_mem_page_url' ) ? apt_mem_page_url() : home_url( '/' ) ) ) . '">' . esc_html__( 'reset your password', 'akseki-vi' ) . '</a>';
+	$page    = get_page_by_path( 'contact' );
+	$contact = '<a href="' . esc_url( $page ? get_permalink( $page ) : home_url( '/contact/' ) ) . '">' . esc_html__( 'contact us', 'akseki-vi' ) . '</a>';
+	switch ( $reason ) {
+		case 'locked':
+			/* translators: 1: "reset your password" link, 2: "contact us" link */
+			$text = sprintf( __( '<strong>Sign-in is paused for your connection</strong> after several unsuccessful attempts. This protects your account. Please try again in about an hour. If you have forgotten your password, %1$s first. Still not working? Please %2$s.', 'akseki-vi' ), $reset, $contact );
+			break;
+		case 'closed':
+			/* translators: %s: "contact us" link */
+			$text = sprintf( __( '<strong>This account has been closed.</strong> If you still need access, please %s or send a new request below.', 'akseki-vi' ), $contact );
+			break;
+		case 'shared':
+			$text = __( '<strong>The shared Limited Access account has been replaced by individual accounts.</strong> Please request your own access below; it is usually approved within a few working days.', 'akseki-vi' );
+			break;
+		default:
+			/* translators: %s: "reset your password" link */
+			$text = sprintf( __( '<strong>The email or password is not right.</strong> Please check them and try again, or %s.', 'akseki-vi' ), $reset );
+	}
+	return '<p class="apt-mem-notice is-error" role="alert">' . wp_kses( $text, array( 'strong' => array(), 'a' => array( 'href' => array() ) ) ) . '</p>';
+}
+
+/*
+ * The security plugin's own lockout page (shown on the login page while an
+ * address is paused) says only "Access from your IP address has been blocked
+ * for security reasons": the same plain explanation there, with a way back.
+ */
+function apt_mem_is_lockout_text( $text ) {
+	return (bool) preg_match( '/blocked for security reasons|has been locked|too many (failed )?login/i', wp_strip_all_tags( (string) $text ) );
+}
+add_filter( 'login_errors', function ( $errors ) {
+	if ( apt_mem_is_lockout_text( $errors ) ) {
+		$back = function_exists( 'apt_mem_page_url' ) ? apt_mem_page_url() : home_url( '/' );
+		return str_replace( ' class="apt-mem-notice is-error"', '', apt_mem_login_message( 'locked' ) )
+			. '<p><a href="' . esc_url( $back ) . '">' . esc_html__( '← Back to the Members page', 'akseki-vi' ) . '</a></p>';
+	}
+	return $errors;
+} );
+add_filter( 'wp_die_handler', function ( $handler ) {
+	return function ( $message, $title = '', $args = array() ) use ( $handler ) {
+		if ( is_string( $message ) && apt_mem_is_lockout_text( $message ) ) {
+			$back    = function_exists( 'apt_mem_page_url' ) ? apt_mem_page_url() : home_url( '/' );
+			$message = '<h1>' . esc_html__( 'Sign-in is paused for a while', 'akseki-vi' ) . '</h1>' . apt_mem_login_message( 'locked' )
+				. '<p><a href="' . esc_url( $back ) . '">' . esc_html__( '← Back to the Members page', 'akseki-vi' ) . '</a></p>';
+			$title   = __( 'Sign-in paused', 'akseki-vi' );
+		}
+		return call_user_func( $handler, $message, $title, $args );
+	};
+}, 99 );
+
+/* ---------- Keeping bots out of the request form ---------- */
+
+/**
+ * Hidden fields: when the form was shown (signed, so it can't be made up),
+ * and a stamp the browser adds once someone types in the form. Bots that
+ * post straight away, or never run the page's script, are recognised.
+ */
+function apt_mem_bot_fields() {
+	$t = time();
+	return '<input type="hidden" name="apt_t" value="' . $t . '.' . substr( wp_hash( 'apt_mem_form|' . $t ), 0, 16 ) . '">'
+		. '<input type="hidden" name="apt_js" value="">'
+		. '<script>( function () { var f = document.currentScript.closest( "form" ); if ( ! f ) { return; } var done = false;'
+		. ' function stamp() { if ( done ) { return; } done = true; f.querySelector( "[name=apt_js]" ).value = "' . esc_js( substr( wp_hash( 'apt_mem_js|' . $t ), 0, 12 ) ) . '"; }'
+		. ' f.addEventListener( "keydown", stamp ); f.addEventListener( "input", stamp ); f.addEventListener( "pointerdown", stamp ); } )();</script>';
+}
+
+/** Why a request looks like a bot's: '' if it looks human. */
+function apt_mem_bot_reason( $r ) {
+	$t = isset( $_POST['apt_t'] ) ? sanitize_text_field( wp_unslash( $_POST['apt_t'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- checked by the caller
+	if ( ! preg_match( '/^(\d+)\.([a-f0-9]{16})$/', $t, $m ) || ! hash_equals( substr( wp_hash( 'apt_mem_form|' . $m[1] ), 0, 16 ), $m[2] ) ) {
+		return 'no form stamp';
+	}
+	$age = time() - (int) $m[1];
+	if ( $age < 4 ) {
+		return 'sent too fast';
+	}
+	if ( $age > 2 * DAY_IN_SECONDS ) {
+		return 'form too old';
+	}
+	$js = isset( $_POST['apt_js'] ) ? sanitize_text_field( wp_unslash( $_POST['apt_js'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	if ( ! hash_equals( substr( wp_hash( 'apt_mem_js|' . $m[1] ), 0, 12 ), $js ) ) {
+		return 'no typing in the form';
+	}
+	$links = '#(https?://|www\.|\[url|<a\s)#i';
+	if ( preg_match( $links, $r['name'] . ' ' . $r['org'] ) || preg_match_all( $links, $r['why'] ) > 2 ) {
+		return 'links';
+	}
+	return '';
+}
+
+/** Count of requests stopped as spam (shown in Users → Members → Requests). */
+function apt_mem_count_spam() {
+	$n = (array) get_option( 'apt_mem_spam', array() );
+	$n['count'] = ( isset( $n['count'] ) ? (int) $n['count'] : 0 ) + 1;
+	$n['last']  = time();
+	update_option( 'apt_mem_spam', $n, false );
+}
 
 /* ---------- Form handling (front end) ---------- */
 
@@ -381,11 +529,8 @@ add_action( 'template_redirect', function () {
 	if ( 'request' === $do ) {
 		check_admin_referer( 'apt_mem_request', '_aptmem' );
 		if ( ! empty( $_POST['website'] ) ) {
+			apt_mem_count_spam();
 			$go( 'sent' ); // honeypot: pretend it worked
-		}
-		$key = 'apt_mem_rl_' . md5( apt_mem_ip() );
-		if ( get_transient( $key ) ) {
-			$go( 'slow' );
 		}
 		$r = array(
 			'name'  => sanitize_text_field( wp_unslash( isset( $_POST['name'] ) ? $_POST['name'] : '' ) ),
@@ -395,6 +540,20 @@ add_action( 'template_redirect', function () {
 		);
 		if ( '' === $r['name'] || ! is_email( $r['email'] ) || '' === $r['org'] || '' === $r['why'] ) {
 			$go( 'invalid' );
+		}
+		if ( '' !== apt_mem_bot_reason( $r ) ) {
+			apt_mem_count_spam();
+			$go( 'sent' ); // a bot: pretend it worked, so it doesn't try again
+		}
+		// One request every 2 minutes from one network.
+		$key = 'apt_mem_rl_' . md5( apt_mem_ip() );
+		if ( get_transient( $key ) ) {
+			$go( 'slow' );
+		}
+		// At most 5 requests a day from one network.
+		$day = 'apt_mem_rd_' . md5( apt_mem_ip() );
+		if ( (int) get_transient( $day ) >= 5 ) {
+			$go( 'slow' );
 		}
 		$reqs = get_option( 'apt_mem_requests', array() );
 		foreach ( (array) $reqs as $old ) {
@@ -411,6 +570,7 @@ add_action( 'template_redirect', function () {
 		$reqs[ wp_generate_password( 12, false ) ] = $r;
 		update_option( 'apt_mem_requests', $reqs, false );
 		set_transient( $key, 1, 2 * MINUTE_IN_SECONDS ); // short: colleagues in one office share an address
+		set_transient( $day, (int) get_transient( $day ) + 1, DAY_IN_SECONDS );
 		$to = apt_mem_settings()['notify'];
 		if ( is_email( $to ) ) {
 			wp_mail( $to, sprintf( /* translators: %s: name */ __( '[ASEAN Plus Three] Access request from %s', 'akseki-vi' ), $r['name'] ),
@@ -605,7 +765,7 @@ function apt_mem_admin_page() {
 		'requests' => __( 'Requests', 'akseki-vi' ),
 		'members'  => __( 'Members', 'akseki-vi' ),
 		'log'      => __( 'Access log', 'akseki-vi' ),
-		'alf'      => __( 'Agreed Language', 'akseki-vi' ),
+		'alf'      => __( 'Reference Search', 'akseki-vi' ),
 		'settings' => __( 'Settings', 'akseki-vi' ),
 	);
 	$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'requests'; // phpcs:ignore WordPress.Security.NonceVerification
@@ -641,6 +801,10 @@ function apt_mem_admin_page() {
 		</nav>
 
 		<?php if ( 'requests' === $tab ) : ?>
+			<?php $spam = (array) get_option( 'apt_mem_spam', array() ); ?>
+			<?php if ( ! empty( $spam['count'] ) ) : ?>
+				<p class="description"><?php echo esc_html( sprintf( /* translators: 1: count, 2: date */ _n( '%1$d request stopped as spam (last: %2$s).', '%1$d requests stopped as spam (last: %2$s).', (int) $spam['count'], 'akseki-vi' ), (int) $spam['count'], wp_date( 'j M Y, H:i', (int) $spam['last'] ) ) ); ?></p>
+			<?php endif; ?>
 			<?php if ( ! $reqs ) : ?>
 				<p><?php esc_html_e( 'No requests waiting.', 'akseki-vi' ); ?></p>
 			<?php else : ?>
