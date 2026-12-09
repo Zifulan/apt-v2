@@ -65,7 +65,7 @@ $apt_icon    = function ( $path ) {
 			</div>
 			<?php endwhile; ?>
 		</div>
-	</main><!-- #main -->
+	</main>
 
 <?php
 get_footer();

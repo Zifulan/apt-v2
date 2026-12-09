@@ -100,9 +100,7 @@
 					</div>
 				</dialog>
 
-<!-- Search: native modal dialog. Opens from any button with
-     commandfor="apt-search" command="show-modal"; closes with Esc, the close
-     button or a click outside (closedby="any"). Fallbacks in apt-nav.js. -->
+
 <dialog id="apt-search" class="apt-search" closedby="any" aria-labelledby="apt-search-title">
 	<div class="apt-search-head">
 		<h2 class="apt-search-title" id="apt-search-title"><?php esc_html_e( 'Search the site', 'akseki-vi' ); ?></h2>

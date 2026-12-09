@@ -9,7 +9,7 @@
 		}
 		the_title( sprintf( '<h2 class="entry-title h4"><span class="badge badge-secondary btn-secondary">'.akseki_get_shortname(get_the_title(),get_the_id()).'</span><a href="%s" rel="bookmark">', esc_url( get_permalink() ) ), '</a></h2>' ); // h2 under the page h1; styled as before
 		?>
-	</header><!-- .entry-header -->
+	</header>
 	<div class="row">
 		<?php if(has_post_thumbnail()) : ?>
 		<div class="col-sm-auto text-center">
@@ -33,9 +33,7 @@
 					echo '</p>';
 				}
 				?>
-		</div><!-- .entry-content -->
+		</div>
 	</div>
-	<!--footer class="entry-footer">
-		
-	</footer-->
-</article><!-- #post-<?php the_ID(); ?> -->
+	
+</article>

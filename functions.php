@@ -2198,6 +2198,8 @@ function apt_seo_yoast_social_on() {
 }
 
 // With Yoast: fill empty descriptions, and give link previews a default image.
+// No Yoast comment ("This site is optimized with the Yoast SEO plugin...") in the page source.
+add_filter( 'wpseo_debug_markers', '__return_false' );
 add_filter( 'wpseo_metadesc', function ( $desc ) { return $desc ? $desc : apt_seo_auto_description(); } );
 add_filter( 'wpseo_opengraph_desc', function ( $desc ) { return $desc ? $desc : apt_seo_auto_description(); } );
 add_filter( 'wpseo_twitter_description', function ( $desc ) { return $desc ? $desc : apt_seo_auto_description(); } );

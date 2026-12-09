@@ -23,7 +23,7 @@
 
 					<div id="aptn-sidebar-archives">
 						<h4>Archives</h4>				
-						<!--select class="custom-select" name="archive-dropdown" onchange="document.location.href=this.options[this.selectedIndex].value;"-->
+						
 						<select onchange="testr(this);" class="custom-select aptn_period" name="archive-dropdown" id="aptn_period">
 							<option value="anytime" selected="selected">Any time</option> 
 							<?php wp_get_archives( array( 'type' => 'monthly', 'format' => 'option', 'show_post_count' => 0, 'post_type' => 'aptn_news', 'echo' => 1 ) ); ?>
@@ -48,7 +48,7 @@
 
 				  ?>
 				  <button class="btn btn-primary w-100 mb-2" type="button" data-posts-per-page="5" data-post-type="aptn_news" data-repeater="default" data-tag="topic_other" data-scroll="false" data-button-label="More&hellip;" data-aptn-parent="-2" data-month="" data-year="" data-search="">Other</button>
-				<!--datefilter-->
+				
 				<button hidden id="hiddendatefilter" type="button"  data-posts-per-page="5" data-post-type="aptn_news" data-repeater="default" data-scroll="false" data-button-label="More&hellip;" data-aptn-parent="-1" data-tag="" data-search="">All</button>
 
 				</div>

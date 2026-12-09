@@ -149,7 +149,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 							)
 						);
 						?>
-					</div><!-- .entry-content -->
+					</div>
 					<?php echo apt_public_sources_html( $the_source ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside ?>
 					<?php echo function_exists( 'apt_summit_nav_html' ) ? apt_summit_nav_html( get_the_ID() ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside ?>
 					<style>
@@ -216,9 +216,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 				?>
 				</aside>
 			</div>
-		</article><!-- #post-<?php the_ID(); ?> -->
+		</article>
 
-<!-- Modal -->
+
 <div class="modal fade bd-example-modal-lg" id="imagemodal" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
     <div class="modal-content">
@@ -231,9 +231,7 @@ if ( ! defined( 'ABSPATH' ) ) {
       <div class="modal-body text-center">
         <img src="" id="imagepreview" class="img-fluid" alt="">
       </div>
-      <!--div class="modal-footer">
-        <p>text</p>
-      </div-->
+      
     </div>
   </div>
 </div>

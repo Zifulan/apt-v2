@@ -75,9 +75,7 @@ jQuery(function($) {
 
 		?>
 
-		<!--div class="row">
-		<?php  ?>
-		</div-->		
+				
 	</div>
 </main>
 <style>

@@ -141,13 +141,13 @@
 
 <section class="w-100">	
 
-	<!--EVENTS-->
+	
 
 	<div class="container" id="agenda-content">				
 
 		<div id="agenda-inner-content">
 		    <?php echo($is_dtd);?>
-		    </div><!--close the last element in dtd-->
+		    </div>
 			<?php if($is_tbd !== ""):?>
 
 				<div class="agenda-element">

@@ -57,7 +57,7 @@ endforeach;
 
 
 $ast_display_output .= '</div>';
-$ast_display_output .= '</div><!--end sidebar-->';
+$ast_display_output .= '</div>';
 wp_reset_postdata();
 echo($ast_display_output);
 ?>

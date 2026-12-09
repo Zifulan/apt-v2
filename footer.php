@@ -56,7 +56,7 @@
 						</div>
 					</div>
 				</footer>
-			</div><!-- #wrapper -->
+			</div>
 
 <?php wp_footer(); ?>
 </body>

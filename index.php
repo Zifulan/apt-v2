@@ -43,6 +43,6 @@ get_header();
 		}
 		?>
 		</div>
-	</main><!-- .site-main -->
+	</main>
 
 <?php get_footer(); ?>

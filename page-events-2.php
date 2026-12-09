@@ -17,7 +17,7 @@ get_header();
 	</script>	
 		<main id="main" class="site-main">	
 			<section>	
-				<!--EVENTS-->
+				
 				<div class="topic-head mt-4" id="page-events-2">
 					<div class="container">
 						<h1>Agenda</h1>
@@ -101,9 +101,6 @@ get_header();
 				</div>
 			</section>			
 		</main>
-		<!--style>
-			#agenda-content .collapse-toggle:not(.collapsed):after{content:"\25B2";}
-			#agenda-content .collapse-toggle.collapsed:after{content:'\25BC';}
-		</style-->
+		
 <?php
 get_footer();

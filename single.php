@@ -30,7 +30,7 @@ get_header();
 			?>
 
 		</div>
-	</main><!-- #main -->
+	</main>
 
 <?php
 get_footer(); ?>

@@ -203,7 +203,7 @@ switch($catancgroup){
 					echo '<p class="category-subtitle">'.strip_tags(category_description()).'</p>';
 				endif;			
 			?>
-		</header><!-- .page-header -->
+		</header>
 		<div class="listings-wrapper row">		
 
 			<?php
@@ -221,9 +221,9 @@ switch($catancgroup){
 			}
 			?>
 
-			<!--control the columns-->
+			
 			<div class="<?php echo($maincol);?> order-2">
-			<!--#########################################-->			
+						
 			<?php					
 				//category descriptions
 				echo $catdesc;
@@ -540,7 +540,7 @@ switch($catancgroup){
 				}
 			?>
 
-			<!--#########################################-->
+			
 
 		<?php
 			// If no content, include the "No posts found" template.
@@ -549,9 +549,9 @@ switch($catancgroup){
 		endif;
 		?>
 			</div>
-			<!--##################SIDEBARS#######################-->
+			
 
-			<!--leftsidebar-->
+			
 			<?php if($columns == "setup3"):?>
 			<div class="<?php echo($leftsidebarcol);?> order-1">
 				<div class="nav nav-pills d-flex justify-content-around bg-light mb-4 rounded" id="v-pills-tab" role="tablist" aria-orientation="vertical">
@@ -675,7 +675,7 @@ switch($catancgroup){
 
 				endif;
 				?>
-			</div><!--end of sidebar-->
+			</div>
 			<?php 
 			endif;
 			//pagination - disable
@@ -683,6 +683,6 @@ switch($catancgroup){
 			?>
 		</div>	
 	</div>	
-</main><!-- .site-main -->
+</main>
 
 <?php get_footer(); ?>

@@ -254,7 +254,7 @@ if($current_id == 5733){
 						</div>
 						</div>
 
-						<!--h2>Key Documents</h2-->
+						
 						<h2 class="mt-4">Other Places</h2>
 						<ul>
 
@@ -264,9 +264,9 @@ if($current_id == 5733){
 
 						</ul>
 						<?php endif; ?>
-					</div><!-- .entry-content -->
+					</div>
 
-				</article><!-- #post-<?php the_ID(); ?> -->
+				</article>
 			</div>
 
 		</div>

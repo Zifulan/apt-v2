@@ -26,9 +26,9 @@
 						);
 						
 						?>
-					</div><!-- .entry-content -->
+					</div>
 
-				</article><!-- #post-<?php the_ID(); ?> -->
+				</article>
 			</div>
 			
 		</div>

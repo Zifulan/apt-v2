@@ -29,7 +29,5 @@
 
 	<?php ?>
 
-	<!--footer class="entry-footer">
-
-	</footer-->
-</article><!-- #post-<?php the_ID(); ?> -->
+	
+</article>
