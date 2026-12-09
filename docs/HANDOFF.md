@@ -93,6 +93,9 @@ Analytics, email delivery, member login and Word downloads.
   job is off, unless `define( 'APT_PDF_AUTO_PARSE', true );` is in `wp-config.php`.
   After adding or replacing a statement's PDF, press Index PDFs (Tools, PDF
   search) and Update the index (Members page). Not deployed.
+- The News list had no page cache (live check 4 Dec: Sucuri MISS, 1 to 2 s per page,
+  `cache-control: max-age=3`). `extras/apt-news-cache/` (branch `news-page-cache`) adds one:
+  a plugin, uploaded from the WordPress admin. Not deployed.
 - `extras/apt-toolkit/load.php` lists a `site-watch` module whose file is not
   in `modules/`, and does not list `briefing-pack`, whose file is there.
   Decide which is intended.
