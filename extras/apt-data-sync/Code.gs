@@ -299,6 +299,7 @@ function prepareSheets_() {
       ['ASEAN Plus Three here means the 10 ASEAN member states plus China, Japan and Korea. The API has no such group, so it is defined in the script.'],
       [''],
       ['Country profile: ASEAN members come from the API. China, Japan and Korea are not in the API as countries, so their yellow cells are typed by hand and are never overwritten.'],
+      ['Type values in the unit shown in the column heading: population in thousand, GDP in USD billion, goods trade and FDI in USD million, visitors in million. The website shows them converted.'],
       ['The APT total adds up only the filled rows. Check "Countries counted" before using a total: it is 14 only when every row is filled.'],
       ['Trade in goods, FDI from partners, Visitors from partners: these are ASEAN\'s flows with China, Japan and Korea, replaced on each sync.'],
       ['Timor-Leste is counted as the 11th ASEAN member, as on the APT home page. The ASEAN row at the bottom of Country profile is the figure ASEANstats publishes, which can differ slightly from the sum of the member rows.'],

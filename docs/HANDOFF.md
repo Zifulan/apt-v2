@@ -100,6 +100,9 @@ Analytics, email delivery, member login and Word downloads.
   `extras/apt-draft-pipeline/` (Google Apps Script, setup guide in its README). A PDF in a
   Drive folder becomes a draft post after a person approves the suggested details. Tested
   against imitations of Google; the real Google and Gemini parts need a first live trial.
+- APT Figures (branch `apt-figures`): `extras/apt-figures/` (plugin) shows the ASEANstats figures: a 14-country table
+  on the About page and an "in figures" page with charts. It reads the Google Sheet made by `extras/apt-data-sync/`
+  (published as CSV) and keeps a saved copy. Needs the theme update in `page-about-apt.php`. Not deployed. Setup in its README.
 - `extras/apt-toolkit/load.php` lists a `site-watch` module whose file is not
   in `modules/`, and does not list `briefing-pack`, whose file is there.
   Decide which is intended.

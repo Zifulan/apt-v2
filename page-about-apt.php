@@ -5,7 +5,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * About ASEAN Plus Three (page slug about-apt): the ASEAN Secretariat's
  * description (verbatim), links to History and Areas of Cooperation, and the
- * flag line-up in protocol order (apt_flag_lineup_html()).
+ * flag line-up in protocol order (apt_flag_lineup_html()), then the 14-country table
+ * from the APT Figures plugin.
  */
 get_header();
 ?>
@@ -26,6 +27,12 @@ get_header();
 				</div>
 				<?php echo apt_flag_lineup_html( 'apt-about-flags' ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside ?>
 			</div>
+			<?php
+			// The 14-country table: from the APT Figures plugin (draws nothing if it is off or has no data yet).
+			if ( function_exists( 'apt_fig_country_table' ) ) {
+				echo apt_fig_country_table(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside
+			}
+			?>
 		</div>
 	</main>
 <?php

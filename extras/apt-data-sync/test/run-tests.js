@@ -134,6 +134,11 @@ const col = (s, c) => s.data.slice(2).map(r => r[c]);
   mode = 'live';
   run('stopSync()'); ok(triggers.length === 0, 'stopSync removes the trigger');
 
+  if (process.env.DUMP_DIR) { // writes each tab as a CSV, in the shape of Google's "publish to web" files
+    const csv = v => { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    fs.mkdirSync(process.env.DUMP_DIR, { recursive: true });
+    theSs.sheets.forEach(s => fs.writeFileSync(path.join(process.env.DUMP_DIR, s.name.toLowerCase().replace(/[^a-z]+/g, '-') + '.csv'), s.data.map(r => r.map(csv).join(',')).join('\n') + '\n'));
+  }
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })();
