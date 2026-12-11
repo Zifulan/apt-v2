@@ -1,0 +1,2985 @@
+diff -ruN '--exclude=*.webp' '--exclude=*.png' oldtheme/akseki-apt-improvement/akseki.js fix/akseki-apt-improvement/akseki.js
+--- oldtheme/akseki-apt-improvement/akseki.js	2022-10-18 10:26:26.000000000 +0000
++++ fix/akseki-apt-improvement/akseki.js	2026-12-11 10:49:21.440445548 +0000
+@@ -7,20 +7,20 @@
+ 		//document.getElementById("navbar").style.padding = "5px 20px";
+ 		//document.getElementById("navbar").style.position = "fixed";
+ 		//document.getElementById("navbar").style.opacity = ".85";
+-		document.getElementById("logo").style.opacity = "1";
+-		document.getElementById("logo").style.height = "35px";
+-		document.getElementById("avi-navbar-collapse").style.fontSize = "1rem";
+-		document.getElementById('navbar-text').style.flexDirection = "row";
+-		document.getElementById('navbar-text').style.fontSize = "1rem";
++		var el_logo = document.getElementById("logo"); if (el_logo) { el_logo.style.opacity = "1"; }
++		var el_logo = document.getElementById("logo"); if (el_logo) { el_logo.style.height = "35px"; }
++		var el_avi_navbar_collapse = document.getElementById("avi-navbar-collapse"); if (el_avi_navbar_collapse) { el_avi_navbar_collapse.style.fontSize = "1rem"; }
++		var el_navbar_text = document.getElementById('navbar-text'); if (el_navbar_text) { el_navbar_text.style.flexDirection = "row"; }
++		var el_navbar_text = document.getElementById('navbar-text'); if (el_navbar_text) { el_navbar_text.style.fontSize = "1rem"; }
+ 	  } else {
+ 		//document.getElementById("navbar").style.padding = "10px 20px";
+ 		//document.getElementById("navbar").style.position = "relative";
+ 		//document.getElementById("navbar").style.opacity = "1";
+-		document.getElementById("logo").style.opacity = "1";
+-		document.getElementById("logo").style.height = "70px";
+-		document.getElementById("avi-navbar-collapse").style.fontSize = "1.2rem";
+-		document.getElementById('navbar-text').style.flexDirection = "column";
+-		document.getElementById('navbar-text').style.fontSize = "1.2rem";
++		var el_logo = document.getElementById("logo"); if (el_logo) { el_logo.style.opacity = "1"; }
++		var el_logo = document.getElementById("logo"); if (el_logo) { el_logo.style.height = "70px"; }
++		var el_avi_navbar_collapse = document.getElementById("avi-navbar-collapse"); if (el_avi_navbar_collapse) { el_avi_navbar_collapse.style.fontSize = "1.2rem"; }
++		var el_navbar_text = document.getElementById('navbar-text'); if (el_navbar_text) { el_navbar_text.style.flexDirection = "column"; }
++		var el_navbar_text = document.getElementById('navbar-text'); if (el_navbar_text) { el_navbar_text.style.fontSize = "1.2rem"; }
+ 	  }
+ 	}
+ 
+diff -ruN '--exclude=*.webp' '--exclude=*.png' oldtheme/akseki-apt-improvement/functions.php fix/akseki-apt-improvement/functions.php
+--- oldtheme/akseki-apt-improvement/functions.php	2026-05-04 10:37:50.000000000 +0000
++++ fix/akseki-apt-improvement/functions.php	2026-12-11 10:49:47.031098633 +0000
+@@ -40,11 +40,14 @@
+ }
+ add_action( 'after_setup_theme', 'register_navwalker' );
+ 
+-register_nav_menus( array(
+-    'primary' => __( 'Primary Menu', 'akseki-vi' ),
+-) );
+-
+-add_theme_support( 'post-thumbnails' );
++// Registered on after_setup_theme: translating "Primary Menu" while the file loads is too early for WordPress 6.7 and later, which prints a notice.
++function akseki_register_menus_and_support() {
++	register_nav_menus( array(
++		'primary' => __( 'Primary Menu', 'akseki-vi' ),
++	) );
++	add_theme_support( 'post-thumbnails' );
++}
++add_action( 'after_setup_theme', 'akseki_register_menus_and_support' );
+ 
+ /*MEC LOCATION CUSTOM TAXONOMY*/
+ /*get locations in add new posts*/
+@@ -131,14 +134,13 @@
+     }	    
+ }
+ function load_logo_svg() {
+-    $svg_path = "/img/aptlogo3.svg";	
+-    if ( file_exists( get_stylesheet_directory() . $svg_path ) ) {       
+-		//echo("found");
+-		return file_get_contents( get_stylesheet_directory() . $svg_path );
+-    }else{
+-		//echo("ng");
+-		return '';
+-    }	    
++	// ASEAN emblem (updated 11-stalk version after Timor-Leste joined), the same
++	// artwork as the apt-v2 theme. It keeps id="logo" because style.css and
++	// akseki.js resize it by that id when the page scrolls.
++	$dir = get_stylesheet_directory_uri() . '/img/asean/';
++	return '<img id="logo" src="' . esc_url( $dir . 'asean-emblem-128.webp' ) . '" srcset="'
++		. esc_url( $dir . 'asean-emblem-128.webp' ) . ' 128w, ' . esc_url( $dir . 'asean-emblem-256.webp' ) . ' 256w"'
++		. ' sizes="70px" width="128" height="128" alt="">';
+ }
+ 
+ //display country name and flag
+@@ -819,10 +821,20 @@
+ 	return $return;
+ }
+ 
++//a category, or an empty stand-in when the id is not a category (get_category() then returns a WP_Error, whose missing fields PHP 8 warns about)
++function akseki_category_or_blank( $id ) {
++	$cat = get_category( $id );
++	if ( $cat && ! is_wp_error( $cat ) ) {
++		return $cat;
++	}
++	return (object) array( 'term_id' => 0, 'taxonomy' => 'category', 'name' => '', 'slug' => '', 'description' => '', 'parent' => 0, 'count' => 0 );
++}
++
+ //get theme/topic of a post in a category, return id of the category
+ function akseki_get_level_from_id($id,$idtype,$pillarorlevel="level"){
+ 	//get the category objects
+ 	if($idtype=="post"){
++		$aa = array();
+ 		$descats = get_categories(array('child_of' => 7));
+ 		$cats = wp_list_pluck($descats, 'slug');
+ 		
+@@ -836,15 +848,21 @@
+ 		}		
+ 		$current_slug = array_intersect($aa, $cats);
+ 		if(empty($current_slug)){
+-			$return = '';
++			return '';
++		}
++		$gpa = get_category_by_slug(reset($current_slug));
++		if(!$gpa){
++			return '';
+ 		}
+-		$gpa = get_category_by_slug($current_slug[0]);
+ 		
+ 		//echo("<pre>");print_r($levname);echo("</pre>");
+ 	}elseif($idtype=="category"){
+ 		$gpa = get_category($id);
+ 	}else{
+-		$return = '';
++		return '';
++	}
++	if(empty($gpa) || is_wp_error($gpa)){
++		return '';
+ 	}
+ 
+ 	$gpa_anc = get_ancestors($gpa->term_id,'category');
+diff -ruN '--exclude=*.webp' '--exclude=*.png' oldtheme/akseki-apt-improvement/page-news-2.php fix/akseki-apt-improvement/page-news-2.php
+--- oldtheme/akseki-apt-improvement/page-news-2.php	2026-01-31 17:57:02.000000000 +0000
++++ fix/akseki-apt-improvement/page-news-2.php	2026-12-11 10:48:39.758079550 +0000
+@@ -46,19 +46,19 @@
+ 									$latest['id'] = get_the_ID();
+ 									$curcats =  get_the_category();
+ 									$catspluck =  wp_list_pluck($curcats, 'term_id');
+-									$latest['category'] = get_category(akseki_get_descat($catspluck));
++									$latest['category'] = akseki_category_or_blank(akseki_get_descat($catspluck));
+ 									$latest['permalink'] = get_the_permalink();
+ 									$latest['shortname'] = akseki_get_shortname($latest["title"],$latest["id"],0);
+ 									//level
+-									$levobj=get_category(akseki_get_level_from_id($latest['id'],'post'));
+-									if($levobj){
++									$levobj=akseki_category_or_blank(akseki_get_level_from_id($latest['id'],'post'));
++									if($levobj && $levobj->term_id){
+ 										$ll='<p class="card-text w-100 border-bottom pb-2 mb-2">Level: <a class="font-italic" href="'.get_category_link($levobj->term_id).'">'.$levobj->name.'</a></p>';
+ 									}else{
+ 										$ll='';
+ 									}
+ 									//pillar
+-								// 	$pilobj=get_category(akseki_get_level_from_id($latest['id'],'post','pillar'));
+-								// 	if($pilobj){
++								// 	$pilobj=akseki_category_or_blank(akseki_get_level_from_id($latest['id'],'post','pillar'));
++								// 	if($pilobj && $pilobj->term_id){
+ 								// 		$lp='<p class="card-text w-100 border-bottom pb-2 mb-2">Pillar: <a class="font-italic" href="'.get_category_link($pilobj->term_id).'">'.$pilobj->name.'</a></p>';
+ 								// 	}else{
+ 								// 		$lp='';
+diff -ruN '--exclude=*.webp' '--exclude=*.png' oldtheme/akseki-apt-improvement/template-parts/detail.php fix/akseki-apt-improvement/template-parts/detail.php
+--- oldtheme/akseki-apt-improvement/template-parts/detail.php	2024-07-01 11:44:56.000000000 +0000
++++ fix/akseki-apt-improvement/template-parts/detail.php	2026-12-11 10:49:02.909250438 +0000
+@@ -56,7 +56,7 @@
+ 	if(in_array("work-plans-and-plans-of-action",$curcat_slugs)){
+ 		$the_curcat = 9;//work plan category ID
+ 	}else{
+-		$the_curcat = $the_curcat_obj->term_id;
++		$the_curcat = $the_curcat_obj ? $the_curcat_obj->term_id : null;
+ 	}
+ 	
+ 	//if has tag "hasnocontent" redirect to its listing
+diff -ruN '--exclude=*.webp' '--exclude=*.png' oldtheme/akseki-apt-improvement/template-parts/front-news.php fix/akseki-apt-improvement/template-parts/front-news.php
+--- oldtheme/akseki-apt-improvement/template-parts/front-news.php	2025-10-20 08:58:56.000000000 +0000
++++ fix/akseki-apt-improvement/template-parts/front-news.php	2026-12-11 10:48:39.757305034 +0000
+@@ -1,134 +1,134 @@
+-<div class="container">				
+-				<div id="latestnewsCarousel" class="owl-carousel owl-theme">					
+-					<?php		
+-					$descats = get_categories(array('child_of' => 7));
+-					$descats_arr = wp_list_pluck($descats, 'slug');
+-					$fpn_cats = akseki_get_ministrial_categories();
+-                    array_push($fpn_cats,'summit-level-statements','news');
+-					$latest_args = [
+-						'post_type' => 'post',
+-						'post_status' => 'publish',
+-						/*'cat' => 10,*/
+-						'order'=>'DESC',
+-						'posts_per_page' => 12,
+-						'category_name'=> implode( ',', $descats_arr )
+-					];										
+-					$latest_query = new WP_Query( $latest_args ); 
+-					//$the_query->the_post();
+-					if ( $latest_query->have_posts() ) : 
+-						$key = 1;
+-						while ( $latest_query->have_posts() ) : $latest_query->the_post(); 
+-							$latest['title'] = get_the_title();
+-							$latest['id'] = get_the_ID();
+-							$curcats =  get_the_category();
+-							$catspluck =  wp_list_pluck($curcats, 'term_id');
+-							$latest['category'] = get_category(akseki_get_descat($catspluck));
+-							$latest['permalink'] = get_the_permalink();
+-							$latest['shortname'] = akseki_get_shortname($latest["title"],$latest["id"],0);
+-							//level
+-							$levobj=get_category(akseki_get_level_from_id($latest['id'],'post'));
+-							if($levobj){
+-								$ll='<p class="card-text w-100 border-bottom pb-1 mb-1">Level: <a class="font-italic" href="'.get_category_link($levobj->term_id).'">'.$levobj->name.'</a></p>';
+-							}else{
+-								$ll='';
+-							}
+-							//pillar
+-							$pilobj=get_category(akseki_get_level_from_id($latest['id'],'post','pillar'));
+-							if($pilobj){
+-								$lp='<p class="card-text w-100 border-bottom pb-1 mb-1">Pillar: <a class="font-italic" href="'.get_category_link($pilobj->term_id).'">'.$pilobj->name.'</a></p>';
+-							}else{
+-								$lp='';
+-							}
+-							//theme
+-							$thmid = akseki_get_theme_from_id($latest['id'],'post');
+-							if(!empty($thmid)){
+-								$thmobj=get_post(akseki_get_theme_from_id($latest['id'],'post'));
+-								$lt='<p class="card-text w-100 border-bottom pb-1 mb-1">Theme: <a class="font-italic" href="'.get_permalink($thmobj->ID).'">'.$thmobj->post_title.'</a></p>';
+-							}else{
+-								$lt='';
+-							}
+-							
+-							//read more button
+-							if(!has_tag("hasnocontent")){
+-								$readmore = '<p class="text-center pt-2 mb-0"><a class="btn btn-primary shadow w-auto" href="'.$latest["permalink"].'">Read more</a></p>';
+-							}else{			
+-								$readmore = '';
+-							}
+-							
+-							$latest['cardbg'] = '';
+-							if($levobj->name=='Ministerial-level Statements'){
+-								$latest['cardbg'] = ' bg-light';
+-							}elseif($levobj->name=='Summit Level Statements'){
+-								$latest['cardbg'] = ' bg-secondary';
+-							}
+-							if($latest['shortname'] !== $latest['title']){
+-								$st = '<span class="caption-title d-block pt-0"></span><h6 class="card-title w-100 pt-1">'.$latest["title"].'</h6>';
+-							}else{
+-								$st = '';
+-							}
+-							if(has_post_thumbnail()):
+-								$thethumb = get_the_post_thumbnail_url( $latest['id'], "medium_large" ); 
+-							else:
+-								$thethumb = wp_get_attachment_image_url( 1007, "medium_large" );
+-							endif;
+-							$latest_card = '
+-								<div class="latest-item m-1 pb-3">
+-									<div class="card w-100 h-100 shadow-sm'.$latest['cardbg'].'" id="card_com-'.get_the_id().'">
+-										
+-										<img src="'.$thethumb.'" class="card-img-top p-3" alt="'.get_the_title().'"/>
+-													
+-										<div class="pt-2 card-body">
+-											<h3>'.akseki_get_shortname($latest["title"],$latest["id"],0).'</h3>'
+-											.$st.
+-											'<p class="akseki-meta rounded">'.akseki_get_the_meta($latest["id"]).'</p>
+-											'.$ll.$lp.$lt.'
+-											
+-
+-											<p class="card-text w-100 border-bottom pb-1 mb-1">Topic: <a class="font-italic" href="'.get_category_link($latest["category"]).'">'.$latest["category"]->description.'</a></p>
+-											'.$readmore.'
+-										</div>
+-									</div>
+-								</div>';
+-							echo($latest_card);
+-							++$key;
+-						endwhile;
+-					endif;
+-					wp_reset_postdata(); 
+-					?>
+-					
+-				</div>
+-				
+-				
+-				
+-				
+-				
+-			</div><!--  -->
+-			
+-			<script type="text/javascript">	
+-				
+-				jQuery(function($) {						
+-					$("#latestnewsCarousel").owlCarousel({
+-						items:3,
+-						loop:true,
+-						dots:true,	
+-						dotsEach:true,
+-						margin:10,
+-						autoplay:true,
+-						autoplayTimeout:6000,
+-						autoplayHoverPause:true,
+-						responsiveClass:true,						
+-						responsive:{
+-							0:{
+-								items:1									
+-							},
+-							640:{
+-								items:2								
+-							},
+-							1000:{
+-								items:3									
+-							}
+-						}
+-					});				
+-					
+-				});
++<div class="container">				
++				<div id="latestnewsCarousel" class="owl-carousel owl-theme">					
++					<?php		
++					$descats = get_categories(array('child_of' => 7));
++					$descats_arr = wp_list_pluck($descats, 'slug');
++					$fpn_cats = akseki_get_ministrial_categories();
++                    array_push($fpn_cats,'summit-level-statements','news');
++					$latest_args = [
++						'post_type' => 'post',
++						'post_status' => 'publish',
++						/*'cat' => 10,*/
++						'order'=>'DESC',
++						'posts_per_page' => 12,
++						'category_name'=> implode( ',', $descats_arr )
++					];										
++					$latest_query = new WP_Query( $latest_args ); 
++					//$the_query->the_post();
++					if ( $latest_query->have_posts() ) : 
++						$key = 1;
++						while ( $latest_query->have_posts() ) : $latest_query->the_post(); 
++							$latest['title'] = get_the_title();
++							$latest['id'] = get_the_ID();
++							$curcats =  get_the_category();
++							$catspluck =  wp_list_pluck($curcats, 'term_id');
++							$latest['category'] = akseki_category_or_blank(akseki_get_descat($catspluck));
++							$latest['permalink'] = get_the_permalink();
++							$latest['shortname'] = akseki_get_shortname($latest["title"],$latest["id"],0);
++							//level
++							$levobj=akseki_category_or_blank(akseki_get_level_from_id($latest['id'],'post'));
++							if($levobj && $levobj->term_id){
++								$ll='<p class="card-text w-100 border-bottom pb-1 mb-1">Level: <a class="font-italic" href="'.get_category_link($levobj->term_id).'">'.$levobj->name.'</a></p>';
++							}else{
++								$ll='';
++							}
++							//pillar
++							$pilobj=akseki_category_or_blank(akseki_get_level_from_id($latest['id'],'post','pillar'));
++							if($pilobj && $pilobj->term_id){
++								$lp='<p class="card-text w-100 border-bottom pb-1 mb-1">Pillar: <a class="font-italic" href="'.get_category_link($pilobj->term_id).'">'.$pilobj->name.'</a></p>';
++							}else{
++								$lp='';
++							}
++							//theme
++							$thmid = akseki_get_theme_from_id($latest['id'],'post');
++							if(!empty($thmid)){
++								$thmobj=get_post(akseki_get_theme_from_id($latest['id'],'post'));
++								$lt='<p class="card-text w-100 border-bottom pb-1 mb-1">Theme: <a class="font-italic" href="'.get_permalink($thmobj->ID).'">'.$thmobj->post_title.'</a></p>';
++							}else{
++								$lt='';
++							}
++							
++							//read more button
++							if(!has_tag("hasnocontent")){
++								$readmore = '<p class="text-center pt-2 mb-0"><a class="btn btn-primary shadow w-auto" href="'.$latest["permalink"].'">Read more</a></p>';
++							}else{			
++								$readmore = '';
++							}
++							
++							$latest['cardbg'] = '';
++							if($levobj->name=='Ministerial-level Statements'){
++								$latest['cardbg'] = ' bg-light';
++							}elseif($levobj->name=='Summit Level Statements'){
++								$latest['cardbg'] = ' bg-secondary';
++							}
++							if($latest['shortname'] !== $latest['title']){
++								$st = '<span class="caption-title d-block pt-0"></span><h6 class="card-title w-100 pt-1">'.$latest["title"].'</h6>';
++							}else{
++								$st = '';
++							}
++							if(has_post_thumbnail()):
++								$thethumb = get_the_post_thumbnail_url( $latest['id'], "medium_large" ); 
++							else:
++								$thethumb = wp_get_attachment_image_url( 1007, "medium_large" );
++							endif;
++							$latest_card = '
++								<div class="latest-item m-1 pb-3">
++									<div class="card w-100 h-100 shadow-sm'.$latest['cardbg'].'" id="card_com-'.get_the_id().'">
++										
++										<img src="'.$thethumb.'" class="card-img-top p-3" alt="'.get_the_title().'"/>
++													
++										<div class="pt-2 card-body">
++											<h3>'.akseki_get_shortname($latest["title"],$latest["id"],0).'</h3>'
++											.$st.
++											'<p class="akseki-meta rounded">'.akseki_get_the_meta($latest["id"]).'</p>
++											'.$ll.$lp.$lt.'
++											
++
++											<p class="card-text w-100 border-bottom pb-1 mb-1">Topic: <a class="font-italic" href="'.get_category_link($latest["category"]).'">'.$latest["category"]->description.'</a></p>
++											'.$readmore.'
++										</div>
++									</div>
++								</div>';
++							echo($latest_card);
++							++$key;
++						endwhile;
++					endif;
++					wp_reset_postdata(); 
++					?>
++					
++				</div>
++				
++				
++				
++				
++				
++			</div><!--  -->
++			
++			<script type="text/javascript">	
++				
++				jQuery(function($) {						
++					$("#latestnewsCarousel").owlCarousel({
++						items:3,
++						loop:true,
++						dots:true,	
++						dotsEach:true,
++						margin:10,
++						autoplay:true,
++						autoplayTimeout:6000,
++						autoplayHoverPause:true,
++						responsiveClass:true,						
++						responsive:{
++							0:{
++								items:1									
++							},
++							640:{
++								items:2								
++							},
++							1000:{
++								items:3									
++							}
++						}
++					});				
++					
++				});
+ 			</script>
+\ No newline at end of file
+diff -ruN '--exclude=*.webp' '--exclude=*.png' oldtheme/akseki-apt-improvement/template-parts/front-news2.php fix/akseki-apt-improvement/template-parts/front-news2.php
+--- oldtheme/akseki-apt-improvement/template-parts/front-news2.php	2025-10-20 08:59:52.000000000 +0000
++++ fix/akseki-apt-improvement/template-parts/front-news2.php	2026-12-11 10:48:39.757727934 +0000
+@@ -1,433 +1,433 @@
+-<?php
+-// Your existing PHP code remains the same
+-$descats = get_categories(array('child_of' => 7));
+-$descats_arr = wp_list_pluck($descats, 'slug');
+-$fpn_cats = akseki_get_ministrial_categories();
+-array_push($fpn_cats,'summit-level-statements','news');
+-$latest_args = [
+-    'post_type' => 'post',
+-    'post_status' => 'publish',
+-    'order'=>'DESC',
+-    'posts_per_page' => 12,
+-    'category_name'=> implode( ',', $descats_arr )
+-];										
+-$latest_query = new WP_Query( $latest_args ); 
+-?>
+-
+-<div class="container enhanced-news-section">				
+-    <div id="latestnewsCarousel" class="owl-carousel owl-theme">					
+-        <?php		
+-        if ( $latest_query->have_posts() ) : 
+-            $key = 1;
+-            while ( $latest_query->have_posts() ) : $latest_query->the_post(); 
+-                $latest['title'] = get_the_title();
+-                $latest['id'] = get_the_ID();
+-                $curcats =  get_the_category();
+-                $catspluck =  wp_list_pluck($curcats, 'term_id');
+-                $latest['category'] = get_category(akseki_get_descat($catspluck));
+-                $latest['permalink'] = get_the_permalink();
+-                $latest['shortname'] = akseki_get_shortname($latest["title"],$latest["id"],0);
+-                
+-                //level
+-                $levobj=get_category(akseki_get_level_from_id($latest['id'],'post'));
+-                if($levobj){
+-                    $ll='<div class="card-meta-item">Level: <a class="meta-link" href="'.get_category_link($levobj->term_id).'">'.$levobj->name.'</a></div>';
+-                }else{
+-                    $ll='';
+-                }
+-                
+-                //pillar
+-                $pilobj=get_category(akseki_get_level_from_id($latest['id'],'post','pillar'));
+-                if($pilobj){
+-                    $lp='<div class="card-meta-item">Pillar: <a class="meta-link" href="'.get_category_link($pilobj->term_id).'">'.$pilobj->name.'</a></div>';
+-                }else{
+-                    $lp='';
+-                }
+-                
+-                //theme
+-                $thmid = akseki_get_theme_from_id($latest['id'],'post');
+-                if(!empty($thmid)){
+-                    $thmobj=get_post(akseki_get_theme_from_id($latest['id'],'post'));
+-                    $lt='<div class="card-meta-item">Theme: <a class="meta-link" href="'.get_permalink($thmobj->ID).'">'.$thmobj->post_title.'</a></div>';
+-                }else{
+-                    $lt='';
+-                }
+-                
+-                //read more button
+-                if(!has_tag("hasnocontent")){
+-                    $readmore = '<div class="card-action"><a class="btn btn-primary enhanced-btn" href="'.$latest["permalink"].'">Read more</a></div>';
+-                }else{			
+-                    $readmore = '';
+-                }
+-                
+-                $latest['cardbg'] = '';
+-                if($levobj->name=='Ministerial-level Statements'){
+-                    $latest['cardbg'] = ' ministerial-card';
+-                }elseif($levobj->name=='Summit Level Statements'){
+-                    $latest['cardbg'] = ' summit-card';
+-                }
+-                
+-                if($latest['shortname'] !== $latest['title']){
+-                    $st = '<div class="card-subtitle">'.$latest["title"].'</div>';
+-                }else{
+-                    $st = '';
+-                }
+-                
+-                if(has_post_thumbnail()):
+-                    $thethumb = get_the_post_thumbnail_url( $latest['id'], "medium_large" ); 
+-                else:
+-                    $thethumb = wp_get_attachment_image_url( 1007, "medium_large" );
+-                endif;
+-                
+-                $latest_card = '
+-                    <div class="latest-item">
+-                        <div class="enhanced-card'.$latest['cardbg'].'" id="card_com-'.get_the_id().'">
+-                            
+-                            <div class="card-image-container">
+-                                <img src="'.$thethumb.'" class="card-image" alt="'.get_the_title().'" loading="lazy"/>
+-                                <div class="card-overlay"></div>
+-                            </div>
+-                                        
+-                            <div class="card-content">
+-                                <h3 class="card-main-title">'.akseki_get_shortname($latest["title"],$latest["id"],0).'</h3>'
+-                                .$st.
+-                                '<div class="card-meta-date">'.akseki_get_the_meta($latest["id"]).'</div>
+-                                <div class="card-meta-section">
+-                                    '.$ll.$lp.$lt.'
+-                                    <div class="card-meta-item">Topic: <a class="meta-link" href="'.get_category_link($latest["category"]).'">'.$latest["category"]->description.'</a></div>
+-                                </div>
+-                                '.$readmore.'
+-                            </div>
+-                        </div>
+-                    </div>';
+-                echo($latest_card);
+-                ++$key;
+-            endwhile;
+-        endif;
+-        wp_reset_postdata(); 
+-        ?>
+-    </div>
+-</div>
+-
+-<style>
+-/* Enhanced News Section Styling */
+-.enhanced-news-section {
+-    padding: 2rem 0;
+-    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+-}
+-
+-.latest-item {
+-    height: 100%;
+-    display: flex;
+-}
+-
+-.enhanced-card {
+-    background: #ffffff;
+-    border-radius: 16px;
+-    box-shadow: 0 4px 20px rgba(152, 41, 75, 0.08);
+-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+-    overflow: hidden;
+-    height: 100%;
+-    width: 100%;
+-    display: flex;
+-    flex-direction: column;
+-    border: 1px solid rgba(152, 41, 75, 0.1);
+-}
+-
+-.enhanced-card:hover {
+-    transform: translateY(-8px);
+-    box-shadow: 0 12px 40px rgba(152, 41, 75, 0.15);
+-    border-color: rgba(152, 41, 75, 0.2);
+-}
+-
+-/* Special card types */
+-.ministerial-card {
+-    border-left: 4px solid #2596be;
+-}
+-
+-.ministerial-card:hover {
+-    box-shadow: 0 12px 40px rgba(37, 150, 190, 0.15);
+-}
+-
+-.summit-card {
+-    border-left: 4px solid #98294b;
+-}
+-
+-.summit-card:hover {
+-    box-shadow: 0 12px 40px rgba(152, 41, 75, 0.2);
+-}
+-
+-/* Image styling */
+-.card-image-container {
+-    position: relative;
+-    height: 200px;
+-    overflow: hidden;
+-}
+-
+-.card-image {
+-    width: 100%;
+-    height: 100%;
+-    object-fit: cover;
+-    transition: transform 0.4s ease;
+-}
+-
+-.enhanced-card:hover .card-image {
+-    transform: scale(1.05);
+-}
+-
+-.card-overlay {
+-    position: absolute;
+-    top: 0;
+-    left: 0;
+-    right: 0;
+-    bottom: 0;
+-    background: linear-gradient(135deg, rgba(152, 41, 75, 0.1) 0%, rgba(37, 150, 190, 0.1) 100%);
+-    opacity: 0;
+-    transition: opacity 0.3s ease;
+-}
+-
+-.enhanced-card:hover .card-overlay {
+-    opacity: 1;
+-}
+-
+-/* Content styling with text truncation */
+-.card-content {
+-    padding: 1.5rem;
+-    flex-grow: 1;
+-    display: flex;
+-    flex-direction: column;
+-}
+-
+-.card-main-title {
+-    font-size: 1.5rem;
+-    font-weight: 700;
+-    color: #2c3e50;
+-    margin-bottom: 0.5rem;
+-    line-height: 1.2;
+-    flex-grow: 0;
+-    /* Limit to 1 line maximum */
+-    display: -webkit-box;
+-    -webkit-line-clamp: 1;
+-    -webkit-box-orient: vertical;
+-    overflow: hidden;
+-    text-overflow: ellipsis;
+-    height: 1.8rem; /* Fixed height = 1.2 line-height × 1 line × 1.5rem font-size */
+-}
+-
+-.card-subtitle {
+-    font-size: 0.9rem;
+-    color: #6c757d;
+-    margin-bottom: 1rem;
+-    font-style: italic;
+-    line-height: 1.4;
+-    /* Limit to 2 lines maximum */
+-    display: -webkit-box;
+-    -webkit-line-clamp: 2;
+-    -webkit-box-orient: vertical;
+-    overflow: hidden;
+-    text-overflow: ellipsis;
+-    height: 2.52rem; /* Fixed height = 1.4 line-height × 2 lines × 0.9rem font-size */
+-}
+-
+-.card-meta-date {
+-    background: linear-gradient(135deg, #98294b, #b8345a);
+-    color: white;
+-    padding: 0.75rem 1rem;
+-    border-radius: 20px;
+-    font-size: 0.85rem;
+-    font-weight: 500;
+-    margin-bottom: 1rem;
+-    box-shadow: 0 2px 8px rgba(152, 41, 75, 0.2);
+-    min-height: 50px;
+-    display: flex;
+-    flex-direction: column;
+-    justify-content: center;
+-    text-align: center;
+-    line-height: 1.2;
+-    gap: 0.1rem;
+-}
+-
+-.card-meta-section {
+-    flex-grow: 1;
+-    margin-bottom: 1rem;
+-}
+-
+-.card-meta-item {
+-    padding: 0.4rem 0;
+-    border-bottom: 1px solid #f1f3f4;
+-    font-size: 0.9rem;
+-    color: #495057;
+-}
+-
+-.card-meta-item:last-child {
+-    border-bottom: none;
+-}
+-
+-.meta-link {
+-    color: #98294b;
+-    text-decoration: none;
+-    font-weight: 500;
+-    transition: color 0.2s ease;
+-}
+-
+-.meta-link:hover {
+-    color: #b8345a;
+-    text-decoration: none;
+-}
+-
+-/* Enhanced button */
+-.card-action {
+-    text-align: center;
+-    margin-top: auto;
+-}
+-
+-.enhanced-btn {
+-    background: linear-gradient(135deg, #98294b, #b8345a);
+-    border: none;
+-    padding: 0.7rem 2rem;
+-    border-radius: 25px;
+-    font-weight: 600;
+-    font-size: 0.9rem;
+-    color: white;
+-    text-decoration: none;
+-    display: inline-block;
+-    transition: all 0.3s ease;
+-    box-shadow: 0 4px 15px rgba(152, 41, 75, 0.2);
+-}
+-
+-.enhanced-btn:hover {
+-    background: linear-gradient(135deg, #b8345a, #98294b);
+-    transform: translateY(-2px);
+-    box-shadow: 0 6px 20px rgba(152, 41, 75, 0.3);
+-    color: white;
+-    text-decoration: none;
+-}
+-
+-/* Owl Carousel customization with forced equal heights */
+-.owl-carousel .owl-item {
+-    padding: 0 10px;
+-    height: auto;
+-}
+-
+-.owl-carousel .owl-dots {
+-    text-align: center;
+-    margin-top: 2rem;
+-}
+-
+-.owl-carousel .owl-dot {
+-    background: rgba(152, 41, 75, 0.3) !important;
+-    border-radius: 50% !important;
+-    width: 12px !important;
+-    height: 12px !important;
+-    margin: 0 6px !important;
+-    transition: all 0.3s ease !important;
+-    border: none !important;
+-    outline: none !important;
+-    display: inline-block !important;
+-}
+-
+-.owl-carousel .owl-dot span {
+-    background: rgba(152, 41, 75, 0.3) !important;
+-    border-radius: 50% !important;
+-    width: 12px !important;
+-    height: 12px !important;
+-    display: block !important;
+-    margin: 0 !important;
+-    border: none !important;
+-}
+-
+-.owl-carousel .owl-dot.active,
+-.owl-carousel .owl-dot.active span {
+-    background: #98294b !important;
+-    transform: scale(1.2);
+-}
+-
+-.owl-carousel .owl-dot:hover,
+-.owl-carousel .owl-dot:hover span {
+-    background: #98294b !important;
+-}
+-
+-.owl-carousel .owl-nav {
+-    margin-top: 1rem;
+-}
+-
+-.owl-carousel .owl-nav button {
+-    background: rgba(152, 41, 75, 0.1);
+-    color: #98294b;
+-    border: 2px solid rgba(152, 41, 75, 0.2);
+-    border-radius: 50%;
+-    width: 50px;
+-    height: 50px;
+-    font-size: 18px;
+-    margin: 0 10px;
+-    transition: all 0.3s ease;
+-}
+-
+-.owl-carousel .owl-nav button:hover {
+-    background: #98294b;
+-    color: white;
+-    border-color: #98294b;
+-}
+-
+-/* Responsive adjustments */
+-@media (max-width: 768px) {
+-    .enhanced-card {
+-        margin: 0 5px;
+-    }
+-    
+-    .card-content {
+-        padding: 1rem;
+-    }
+-    
+-    .card-main-title {
+-        font-size: 1.1rem;
+-        height: 3.63rem; /* Adjusted for smaller font */
+-    }
+-    
+-    .card-image-container {
+-        height: 160px;
+-    }
+-}
+-
+-@media (max-width: 480px) {
+-    .enhanced-news-section {
+-        padding: 1rem 0;
+-    }
+-    
+-    .card-image-container {
+-        height: 140px;
+-    }
+-    
+-    .card-main-title {
+-        height: 3.3rem; /* Further adjusted for mobile */
+-    }
+-}
+-</style>
+-
+-<script type="text/javascript">	
+-jQuery(function($) {						
+-    $("#latestnewsCarousel").owlCarousel({
+-        items:3,
+-        loop:true,
+-        dots:true,	
+-        dotsEach:true,
+-        margin:10,
+-        autoplay:true,
+-        autoplayTimeout:6000,
+-        autoplayHoverPause:true,
+-        responsiveClass:true,
+-        nav:false,
+-        responsive:{
+-            0:{
+-                items:1									
+-            },
+-            640:{
+-                items:2								
+-            },
+-            1000:{
+-                items:3									
+-            }
+-        }
+-    });				
+-});
++<?php
++// Your existing PHP code remains the same
++$descats = get_categories(array('child_of' => 7));
++$descats_arr = wp_list_pluck($descats, 'slug');
++$fpn_cats = akseki_get_ministrial_categories();
++array_push($fpn_cats,'summit-level-statements','news');
++$latest_args = [
++    'post_type' => 'post',
++    'post_status' => 'publish',
++    'order'=>'DESC',
++    'posts_per_page' => 12,
++    'category_name'=> implode( ',', $descats_arr )
++];										
++$latest_query = new WP_Query( $latest_args ); 
++?>
++
++<div class="container enhanced-news-section">				
++    <div id="latestnewsCarousel" class="owl-carousel owl-theme">					
++        <?php		
++        if ( $latest_query->have_posts() ) : 
++            $key = 1;
++            while ( $latest_query->have_posts() ) : $latest_query->the_post(); 
++                $latest['title'] = get_the_title();
++                $latest['id'] = get_the_ID();
++                $curcats =  get_the_category();
++                $catspluck =  wp_list_pluck($curcats, 'term_id');
++                $latest['category'] = akseki_category_or_blank(akseki_get_descat($catspluck));
++                $latest['permalink'] = get_the_permalink();
++                $latest['shortname'] = akseki_get_shortname($latest["title"],$latest["id"],0);
++                
++                //level
++                $levobj=akseki_category_or_blank(akseki_get_level_from_id($latest['id'],'post'));
++                if($levobj && $levobj->term_id){
++                    $ll='<div class="card-meta-item">Level: <a class="meta-link" href="'.get_category_link($levobj->term_id).'">'.$levobj->name.'</a></div>';
++                }else{
++                    $ll='';
++                }
++                
++                //pillar
++                $pilobj=akseki_category_or_blank(akseki_get_level_from_id($latest['id'],'post','pillar'));
++                if($pilobj && $pilobj->term_id){
++                    $lp='<div class="card-meta-item">Pillar: <a class="meta-link" href="'.get_category_link($pilobj->term_id).'">'.$pilobj->name.'</a></div>';
++                }else{
++                    $lp='';
++                }
++                
++                //theme
++                $thmid = akseki_get_theme_from_id($latest['id'],'post');
++                if(!empty($thmid)){
++                    $thmobj=get_post(akseki_get_theme_from_id($latest['id'],'post'));
++                    $lt='<div class="card-meta-item">Theme: <a class="meta-link" href="'.get_permalink($thmobj->ID).'">'.$thmobj->post_title.'</a></div>';
++                }else{
++                    $lt='';
++                }
++                
++                //read more button
++                if(!has_tag("hasnocontent")){
++                    $readmore = '<div class="card-action"><a class="btn btn-primary enhanced-btn" href="'.$latest["permalink"].'">Read more</a></div>';
++                }else{			
++                    $readmore = '';
++                }
++                
++                $latest['cardbg'] = '';
++                if($levobj->name=='Ministerial-level Statements'){
++                    $latest['cardbg'] = ' ministerial-card';
++                }elseif($levobj->name=='Summit Level Statements'){
++                    $latest['cardbg'] = ' summit-card';
++                }
++                
++                if($latest['shortname'] !== $latest['title']){
++                    $st = '<div class="card-subtitle">'.$latest["title"].'</div>';
++                }else{
++                    $st = '';
++                }
++                
++                if(has_post_thumbnail()):
++                    $thethumb = get_the_post_thumbnail_url( $latest['id'], "medium_large" ); 
++                else:
++                    $thethumb = wp_get_attachment_image_url( 1007, "medium_large" );
++                endif;
++                
++                $latest_card = '
++                    <div class="latest-item">
++                        <div class="enhanced-card'.$latest['cardbg'].'" id="card_com-'.get_the_id().'">
++                            
++                            <div class="card-image-container">
++                                <img src="'.$thethumb.'" class="card-image" alt="'.get_the_title().'" loading="lazy"/>
++                                <div class="card-overlay"></div>
++                            </div>
++                                        
++                            <div class="card-content">
++                                <h3 class="card-main-title">'.akseki_get_shortname($latest["title"],$latest["id"],0).'</h3>'
++                                .$st.
++                                '<div class="card-meta-date">'.akseki_get_the_meta($latest["id"]).'</div>
++                                <div class="card-meta-section">
++                                    '.$ll.$lp.$lt.'
++                                    <div class="card-meta-item">Topic: <a class="meta-link" href="'.get_category_link($latest["category"]).'">'.$latest["category"]->description.'</a></div>
++                                </div>
++                                '.$readmore.'
++                            </div>
++                        </div>
++                    </div>';
++                echo($latest_card);
++                ++$key;
++            endwhile;
++        endif;
++        wp_reset_postdata(); 
++        ?>
++    </div>
++</div>
++
++<style>
++/* Enhanced News Section Styling */
++.enhanced-news-section {
++    padding: 2rem 0;
++    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
++}
++
++.latest-item {
++    height: 100%;
++    display: flex;
++}
++
++.enhanced-card {
++    background: #ffffff;
++    border-radius: 16px;
++    box-shadow: 0 4px 20px rgba(152, 41, 75, 0.08);
++    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
++    overflow: hidden;
++    height: 100%;
++    width: 100%;
++    display: flex;
++    flex-direction: column;
++    border: 1px solid rgba(152, 41, 75, 0.1);
++}
++
++.enhanced-card:hover {
++    transform: translateY(-8px);
++    box-shadow: 0 12px 40px rgba(152, 41, 75, 0.15);
++    border-color: rgba(152, 41, 75, 0.2);
++}
++
++/* Special card types */
++.ministerial-card {
++    border-left: 4px solid #2596be;
++}
++
++.ministerial-card:hover {
++    box-shadow: 0 12px 40px rgba(37, 150, 190, 0.15);
++}
++
++.summit-card {
++    border-left: 4px solid #98294b;
++}
++
++.summit-card:hover {
++    box-shadow: 0 12px 40px rgba(152, 41, 75, 0.2);
++}
++
++/* Image styling */
++.card-image-container {
++    position: relative;
++    height: 200px;
++    overflow: hidden;
++}
++
++.card-image {
++    width: 100%;
++    height: 100%;
++    object-fit: cover;
++    transition: transform 0.4s ease;
++}
++
++.enhanced-card:hover .card-image {
++    transform: scale(1.05);
++}
++
++.card-overlay {
++    position: absolute;
++    top: 0;
++    left: 0;
++    right: 0;
++    bottom: 0;
++    background: linear-gradient(135deg, rgba(152, 41, 75, 0.1) 0%, rgba(37, 150, 190, 0.1) 100%);
++    opacity: 0;
++    transition: opacity 0.3s ease;
++}
++
++.enhanced-card:hover .card-overlay {
++    opacity: 1;
++}
++
++/* Content styling with text truncation */
++.card-content {
++    padding: 1.5rem;
++    flex-grow: 1;
++    display: flex;
++    flex-direction: column;
++}
++
++.card-main-title {
++    font-size: 1.5rem;
++    font-weight: 700;
++    color: #2c3e50;
++    margin-bottom: 0.5rem;
++    line-height: 1.2;
++    flex-grow: 0;
++    /* Limit to 1 line maximum */
++    display: -webkit-box;
++    -webkit-line-clamp: 1;
++    -webkit-box-orient: vertical;
++    overflow: hidden;
++    text-overflow: ellipsis;
++    height: 1.8rem; /* Fixed height = 1.2 line-height × 1 line × 1.5rem font-size */
++}
++
++.card-subtitle {
++    font-size: 0.9rem;
++    color: #6c757d;
++    margin-bottom: 1rem;
++    font-style: italic;
++    line-height: 1.4;
++    /* Limit to 2 lines maximum */
++    display: -webkit-box;
++    -webkit-line-clamp: 2;
++    -webkit-box-orient: vertical;
++    overflow: hidden;
++    text-overflow: ellipsis;
++    height: 2.52rem; /* Fixed height = 1.4 line-height × 2 lines × 0.9rem font-size */
++}
++
++.card-meta-date {
++    background: linear-gradient(135deg, #98294b, #b8345a);
++    color: white;
++    padding: 0.75rem 1rem;
++    border-radius: 20px;
++    font-size: 0.85rem;
++    font-weight: 500;
++    margin-bottom: 1rem;
++    box-shadow: 0 2px 8px rgba(152, 41, 75, 0.2);
++    min-height: 50px;
++    display: flex;
++    flex-direction: column;
++    justify-content: center;
++    text-align: center;
++    line-height: 1.2;
++    gap: 0.1rem;
++}
++
++.card-meta-section {
++    flex-grow: 1;
++    margin-bottom: 1rem;
++}
++
++.card-meta-item {
++    padding: 0.4rem 0;
++    border-bottom: 1px solid #f1f3f4;
++    font-size: 0.9rem;
++    color: #495057;
++}
++
++.card-meta-item:last-child {
++    border-bottom: none;
++}
++
++.meta-link {
++    color: #98294b;
++    text-decoration: none;
++    font-weight: 500;
++    transition: color 0.2s ease;
++}
++
++.meta-link:hover {
++    color: #b8345a;
++    text-decoration: none;
++}
++
++/* Enhanced button */
++.card-action {
++    text-align: center;
++    margin-top: auto;
++}
++
++.enhanced-btn {
++    background: linear-gradient(135deg, #98294b, #b8345a);
++    border: none;
++    padding: 0.7rem 2rem;
++    border-radius: 25px;
++    font-weight: 600;
++    font-size: 0.9rem;
++    color: white;
++    text-decoration: none;
++    display: inline-block;
++    transition: all 0.3s ease;
++    box-shadow: 0 4px 15px rgba(152, 41, 75, 0.2);
++}
++
++.enhanced-btn:hover {
++    background: linear-gradient(135deg, #b8345a, #98294b);
++    transform: translateY(-2px);
++    box-shadow: 0 6px 20px rgba(152, 41, 75, 0.3);
++    color: white;
++    text-decoration: none;
++}
++
++/* Owl Carousel customization with forced equal heights */
++.owl-carousel .owl-item {
++    padding: 0 10px;
++    height: auto;
++}
++
++.owl-carousel .owl-dots {
++    text-align: center;
++    margin-top: 2rem;
++}
++
++.owl-carousel .owl-dot {
++    background: rgba(152, 41, 75, 0.3) !important;
++    border-radius: 50% !important;
++    width: 12px !important;
++    height: 12px !important;
++    margin: 0 6px !important;
++    transition: all 0.3s ease !important;
++    border: none !important;
++    outline: none !important;
++    display: inline-block !important;
++}
++
++.owl-carousel .owl-dot span {
++    background: rgba(152, 41, 75, 0.3) !important;
++    border-radius: 50% !important;
++    width: 12px !important;
++    height: 12px !important;
++    display: block !important;
++    margin: 0 !important;
++    border: none !important;
++}
++
++.owl-carousel .owl-dot.active,
++.owl-carousel .owl-dot.active span {
++    background: #98294b !important;
++    transform: scale(1.2);
++}
++
++.owl-carousel .owl-dot:hover,
++.owl-carousel .owl-dot:hover span {
++    background: #98294b !important;
++}
++
++.owl-carousel .owl-nav {
++    margin-top: 1rem;
++}
++
++.owl-carousel .owl-nav button {
++    background: rgba(152, 41, 75, 0.1);
++    color: #98294b;
++    border: 2px solid rgba(152, 41, 75, 0.2);
++    border-radius: 50%;
++    width: 50px;
++    height: 50px;
++    font-size: 18px;
++    margin: 0 10px;
++    transition: all 0.3s ease;
++}
++
++.owl-carousel .owl-nav button:hover {
++    background: #98294b;
++    color: white;
++    border-color: #98294b;
++}
++
++/* Responsive adjustments */
++@media (max-width: 768px) {
++    .enhanced-card {
++        margin: 0 5px;
++    }
++    
++    .card-content {
++        padding: 1rem;
++    }
++    
++    .card-main-title {
++        font-size: 1.1rem;
++        height: 3.63rem; /* Adjusted for smaller font */
++    }
++    
++    .card-image-container {
++        height: 160px;
++    }
++}
++
++@media (max-width: 480px) {
++    .enhanced-news-section {
++        padding: 1rem 0;
++    }
++    
++    .card-image-container {
++        height: 140px;
++    }
++    
++    .card-main-title {
++        height: 3.3rem; /* Further adjusted for mobile */
++    }
++}
++</style>
++
++<script type="text/javascript">	
++jQuery(function($) {						
++    $("#latestnewsCarousel").owlCarousel({
++        items:3,
++        loop:true,
++        dots:true,	
++        dotsEach:true,
++        margin:10,
++        autoplay:true,
++        autoplayTimeout:6000,
++        autoplayHoverPause:true,
++        responsiveClass:true,
++        nav:false,
++        responsive:{
++            0:{
++                items:1									
++            },
++            640:{
++                items:2								
++            },
++            1000:{
++                items:3									
++            }
++        }
++    });				
++});
+ </script>
+\ No newline at end of file
+diff -ruN '--exclude=*.webp' '--exclude=*.png' oldtheme/akseki-apt-improvement/template-parts/front-news_bento.php fix/akseki-apt-improvement/template-parts/front-news_bento.php
+--- oldtheme/akseki-apt-improvement/template-parts/front-news_bento.php	2026-04-20 15:04:04.000000000 +0000
++++ fix/akseki-apt-improvement/template-parts/front-news_bento.php	2026-12-11 10:48:39.756823598 +0000
+@@ -1,446 +1,446 @@
+-<div class="modern-news-section">
+-	<div class="container">
+-		<div class="news-header">
+-			<h2 class="news-title">APT Latest News & Activities</h2>
+-			<div class="news-title-line"></div>
+-		</div>
+-		
+-		<div id="latestnewsCarousel" class="owl-carousel owl-theme modern-news-carousel">					
+-			<?php		
+-			$descats = get_categories(array('child_of' => 7));
+-			$descats_arr = wp_list_pluck($descats, 'slug');
+-			$fpn_cats = akseki_get_ministrial_categories();
+-			array_push($fpn_cats,'summit-level-statements','news');
+-			$latest_args = [
+-				'post_type' => 'post',
+-				'post_status' => 'publish',
+-				'order'=>'DESC',
+-				'posts_per_page' => 12,
+-				'category_name'=> implode( ',', $descats_arr )
+-			];										
+-			$latest_query = new WP_Query( $latest_args ); 
+-			
+-			if ( $latest_query->have_posts() ) : 
+-				$key = 1;
+-				while ( $latest_query->have_posts() ) : $latest_query->the_post(); 
+-					$latest['title'] = get_the_title();
+-					$latest['id'] = get_the_ID();
+-					$curcats =  get_the_category();
+-					$catspluck =  wp_list_pluck($curcats, 'term_id');
+-					$latest['category'] = get_category(akseki_get_descat($catspluck));
+-					$latest['permalink'] = get_the_permalink();
+-					$latest['shortname'] = akseki_get_shortname($latest["title"],$latest["id"],0);
+-					
+-					// Level
+-					$levobj=get_category(akseki_get_level_from_id($latest['id'],'post'));
+-					if($levobj){
+-						$ll='<div class="news-meta-item"><span class="meta-label">Level:</span> <a href="'.get_category_link($levobj->term_id).'">'.$levobj->name.'</a></div>';
+-					}else{
+-						$ll='';
+-					}
+-					
+-					// Pillar
+-					$pilobj=get_category(akseki_get_level_from_id($latest['id'],'post','pillar'));
+-					if($pilobj){
+-						$lp='<div class="news-meta-item"><span class="meta-label">Pillar:</span> <a href="'.get_category_link($pilobj->term_id).'">'.$pilobj->name.'</a></div>';
+-					}else{
+-						$lp='';
+-					}
+-					
+-					// Theme
+-					$thmid = akseki_get_theme_from_id($latest['id'],'post');
+-					if(!empty($thmid)){
+-						$thmobj=get_post(akseki_get_theme_from_id($latest['id'],'post'));
+-						$lt='<div class="news-meta-item"><span class="meta-label">Theme:</span> <a href="'.get_permalink($thmobj->ID).'">'.$thmobj->post_title.'</a></div>';
+-					}else{
+-						$lt='';
+-					}
+-					
+-					// Read more button
+-					if(!has_tag("hasnocontent")){
+-						$readmore = '<div class="news-card-cta"><a class="news-cta-btn" href="'.$latest["permalink"].'"><span>Read More</span><span class="cta-arrow">→</span></a></div>';
+-					}else{			
+-						$readmore = '';
+-					}
+-					
+-					// Card background class based on level
+-					$latest['cardbg'] = '';
+-					$cardClass = 'news-card-default';
+-					if($levobj && $levobj->name=='Ministerial-level Statements'){
+-						$cardClass = 'news-card-ministerial';
+-					}elseif($levobj && $levobj->name=='Summit Level Statements'){
+-						$cardClass = 'news-card-summit';
+-					}
+-					
+-					// Full title display
+-					if($latest['shortname'] !== $latest['title']){
+-						$st = '<div class="news-card-subtitle">'.$latest["title"].'</div>';
+-					}else{
+-						$st = '';
+-					}
+-					
+-					// Thumbnail
+-					if(has_post_thumbnail()):
+-						$thethumb = get_the_post_thumbnail_url( $latest['id'], "medium_large" ); 
+-					else:
+-						$thethumb = wp_get_attachment_image_url( 1007, "medium_large" );
+-					endif;
+-					
+-					$latest_card = '
+-						<div class="latest-item">
+-							<div class="news-card '.$cardClass.'" id="card_com-'.get_the_id().'">
+-								<div class="news-card-image-wrapper">
+-									<img src="'.$thethumb.'" class="news-card-image" alt="'.get_the_title().'"/>
+-									<div class="news-card-image-overlay"></div>
+-								</div>
+-								
+-								<div class="news-card-body">
+-									<h3 class="news-card-title">'.akseki_get_shortname($latest["title"],$latest["id"],0).'</h3>'
+-									.$st.
+-									'<div class="news-card-date">'.akseki_get_the_meta($latest["id"]).'</div>
+-									
+-									<div class="news-meta-grid">
+-										'.$ll.$lp.$lt.'
+-										<div class="news-meta-item"><span class="meta-label">Topic:</span> <a href="'.get_category_link($latest["category"]).'">'.$latest["category"]->description.'</a></div>
+-									</div>
+-									'.$readmore.'
+-								</div>
+-							</div>
+-						</div>';
+-					echo($latest_card);
+-					++$key;
+-				endwhile;
+-			endif;
+-			wp_reset_postdata(); 
+-			?>
+-		</div>
+-	</div>
+-</div>
+-
+-<style>
+-/* MODERN NEWS SECTION */
+-.modern-news-section{
+-	background:linear-gradient(180deg,rgba(10,14,26,.98) 0%,rgba(15,20,35,.95) 100%);
+-	padding:80px 0 120px 0;
+-	position:relative;
+-	overflow:hidden;
+-}
+-
+-.modern-news-section::before{
+-	content:'';
+-	position:absolute;
+-	top:0;
+-	left:0;
+-	right:0;
+-	bottom:0;
+-	background:radial-gradient(circle at 70% 30%,rgba(206,17,38,.08) 0%,transparent 50%),
+-				radial-gradient(circle at 30% 70%,rgba(11,61,145,.08) 0%,transparent 50%);
+-	pointer-events:none;
+-}
+-
+-.news-header{
+-	text-align:center;
+-	margin-bottom:60px;
+-	position:relative;
+-	z-index:2;
+-}
+-
+-.news-title{
+-	font-family:'Sora',sans-serif;
+-	font-size:clamp(2rem,4vw,3.5rem);
+-	font-weight:800;
+-	color:#fff;
+-	margin:0 0 20px 0;
+-	letter-spacing:-.03em;
+-	text-shadow:0 4px 20px rgba(0,0,0,.5);
+-}
+-
+-.news-title-line{
+-	width:100px;
+-	height:5px;
+-	background:linear-gradient(90deg,#CE1126 0%,#FF6B8A 100%);
+-	margin:0 auto;
+-	border-radius:3px;
+-	box-shadow:0 2px 15px rgba(206,17,38,.5);
+-}
+-
+-/* OWL CAROUSEL CUSTOMIZATION */
+-.modern-news-carousel{
+-	position:relative;
+-	z-index:2;
+-	padding-bottom:70px;
+-}
+-
+-.modern-news-carousel .owl-stage-outer{
+-	padding:20px 0 20px 0;
+-}
+-
+-.modern-news-carousel .owl-dots{
+-	text-align:center;
+-	position:absolute;
+-	bottom:0;
+-	left:0;
+-	right:0;
+-	margin-top:0;
+-}
+-
+-.modern-news-carousel .owl-dot{
+-	display:inline-block;
+-	width:12px;
+-	height:12px;
+-	background:rgba(255,255,255,.2);
+-	border-radius:50%;
+-	margin:0 6px;
+-	transition:all .3s ease;
+-	border:2px solid transparent;
+-}
+-
+-.modern-news-carousel .owl-dot.active{
+-	background:#CE1126;
+-	border-color:rgba(206,17,38,.3);
+-	box-shadow:0 0 15px rgba(206,17,38,.5);
+-}
+-
+-.modern-news-carousel .owl-dot:hover{
+-	background:rgba(206,17,38,.5);
+-}
+-
+-/* NEWS CARD */
+-.latest-item{
+-	padding:10px;
+-}
+-
+-.news-card{
+-	background:rgba(20,25,40,.9);
+-	border:1px solid rgba(255,255,255,.1);
+-	border-radius:24px;
+-	overflow:hidden;
+-	transition:all .4s cubic-bezier(.4,0,.2,1);
+-	height:100%;
+-	display:flex;
+-	flex-direction:column;
+-	cursor:pointer;
+-}
+-
+-.news-card:hover{
+-	transform:translateY(-8px);
+-	border-color:rgba(206,17,38,.5);
+-	box-shadow:0 20px 50px rgba(0,0,0,.5),
+-				0 0 0 1px rgba(206,17,38,.3);
+-}
+-
+-/* Card variants */
+-.news-card-ministerial{
+-	border-color:rgba(206,17,38,.2);
+-}
+-
+-.news-card-summit{
+-	border-color:rgba(11,61,145,.2);
+-}
+-
+-.news-card-ministerial:hover{
+-	box-shadow:0 20px 50px rgba(206,17,38,.3),
+-				0 0 0 1px rgba(206,17,38,.5);
+-}
+-
+-.news-card-summit:hover{
+-	box-shadow:0 20px 50px rgba(11,61,145,.3),
+-				0 0 0 1px rgba(11,61,145,.5);
+-}
+-
+-/* Image section */
+-.news-card-image-wrapper{
+-	position:relative;
+-	width:100%;
+-	padding-top:60%;
+-	overflow:hidden;
+-}
+-
+-.news-card-image{
+-	position:absolute;
+-	top:0;
+-	left:0;
+-	width:100%;
+-	height:100%;
+-	object-fit:cover;
+-	transition:transform .6s cubic-bezier(.4,0,.2,1);
+-}
+-
+-.news-card:hover .news-card-image{
+-	transform:scale(1.1);
+-}
+-
+-.news-card-image-overlay{
+-	position:absolute;
+-	bottom:0;
+-	left:0;
+-	right:0;
+-	height:50%;
+-	background:linear-gradient(to top,rgba(20,25,40,.95) 0%,transparent 100%);
+-	pointer-events:none;
+-}
+-
+-/* Card body */
+-.news-card-body{
+-	padding:24px;
+-	flex:1;
+-	display:flex;
+-	flex-direction:column;
+-}
+-
+-.news-card-title{
+-	font-family:'Sora',sans-serif;
+-	font-size:1.3rem;
+-	font-weight:700;
+-	color:#fff;
+-	margin:0 0 8px 0;
+-	line-height:1.3;
+-	letter-spacing:-.02em;
+-	display:-webkit-box;
+-	-webkit-line-clamp:2;
+-	-webkit-box-orient:vertical;
+-	overflow:hidden;
+-	transition:color .3s ease;
+-}
+-
+-.news-card:hover .news-card-title{
+-	color:#FF6B8A;
+-}
+-
+-.news-card-subtitle{
+-	font-family:'Inter',sans-serif;
+-	font-size:.9rem;
+-	font-weight:400;
+-	color:rgba(255,255,255,.6);
+-	margin-bottom:12px;
+-	line-height:1.4;
+-	display:-webkit-box;
+-	-webkit-line-clamp:2;
+-	-webkit-box-orient:vertical;
+-	overflow:hidden;
+-}
+-
+-.news-card-date{
+-	font-family:'Inter',sans-serif;
+-	font-size:.85rem;
+-	color:rgba(255,255,255,.5);
+-	margin-bottom:16px;
+-	padding-bottom:16px;
+-	border-bottom:1px solid rgba(255,255,255,.1);
+-}
+-
+-/* Meta grid */
+-.news-meta-grid{
+-	flex:1;
+-	margin-bottom:20px;
+-}
+-
+-.news-meta-item{
+-	font-family:'Inter',sans-serif;
+-	font-size:.85rem;
+-	color:rgba(255,255,255,.7);
+-	margin-bottom:10px;
+-	line-height:1.5;
+-}
+-
+-.news-meta-item .meta-label{
+-	font-weight:600;
+-	color:rgba(255,255,255,.5);
+-}
+-
+-.news-meta-item a{
+-	color:#FF6B8A;
+-	text-decoration:none;
+-	transition:color .3s ease;
+-	font-style:italic;
+-}
+-
+-.news-meta-item a:hover{
+-	color:#CE1126;
+-	text-decoration:underline;
+-}
+-
+-/* CTA Button */
+-.news-card-cta{
+-	margin-top:auto;
+-}
+-
+-.news-cta-btn{
+-	display:inline-flex;
+-	align-items:center;
+-	gap:10px;
+-	font-family:'Inter',sans-serif;
+-	font-size:.9rem;
+-	font-weight:700;
+-	color:#fff;
+-	background:linear-gradient(135deg,#CE1126 0%,#FF4757 100%);
+-	padding:12px 24px;
+-	border-radius:16px;
+-	text-decoration:none;
+-	transition:all .3s cubic-bezier(.4,0,.2,1);
+-	box-shadow:0 8px 20px rgba(206,17,38,.3);
+-}
+-
+-.news-cta-btn:hover{
+-	transform:translateY(-2px);
+-	box-shadow:0 12px 30px rgba(206,17,38,.5);
+-	text-decoration:none;
+-	color:#fff;
+-}
+-
+-.news-cta-btn:active{
+-	transform:translateY(0);
+-}
+-
+-.cta-arrow{
+-	font-size:1.1rem;
+-	transition:transform .3s ease;
+-}
+-
+-.news-cta-btn:hover .cta-arrow{
+-	transform:translateX(4px);
+-}
+-
+-/* RESPONSIVE */
+-@media(max-width:768px){
+-	.modern-news-section{
+-		padding:60px 0 100px 0;
+-	}
+-	.news-header{
+-		margin-bottom:40px;
+-	}
+-	.news-card-title{
+-		font-size:1.15rem;
+-	}
+-	.modern-news-carousel{
+-		padding-bottom:60px;
+-	}
+-}
+-</style>
+-
+-<script type="text/javascript">	
+-jQuery(function($) {						
+-	$("#latestnewsCarousel").owlCarousel({
+-		items:3,
+-		loop:true,
+-		dots:false,	
+-		dotsEach:true,
+-		margin:10,
+-		autoplay:true,
+-		autoplayTimeout:6000,
+-		autoplayHoverPause:true,
+-		responsiveClass:true,						
+-		responsive:{
+-			0:{
+-				items:1									
+-			},
+-			640:{
+-				items:2								
+-			},
+-			1000:{
+-				items:3									
+-			}
+-		}
+-	});				
+-});
++<div class="modern-news-section">
++	<div class="container">
++		<div class="news-header">
++			<h2 class="news-title">APT Latest News & Activities</h2>
++			<div class="news-title-line"></div>
++		</div>
++		
++		<div id="latestnewsCarousel" class="owl-carousel owl-theme modern-news-carousel">					
++			<?php		
++			$descats = get_categories(array('child_of' => 7));
++			$descats_arr = wp_list_pluck($descats, 'slug');
++			$fpn_cats = akseki_get_ministrial_categories();
++			array_push($fpn_cats,'summit-level-statements','news');
++			$latest_args = [
++				'post_type' => 'post',
++				'post_status' => 'publish',
++				'order'=>'DESC',
++				'posts_per_page' => 12,
++				'category_name'=> implode( ',', $descats_arr )
++			];										
++			$latest_query = new WP_Query( $latest_args ); 
++			
++			if ( $latest_query->have_posts() ) : 
++				$key = 1;
++				while ( $latest_query->have_posts() ) : $latest_query->the_post(); 
++					$latest['title'] = get_the_title();
++					$latest['id'] = get_the_ID();
++					$curcats =  get_the_category();
++					$catspluck =  wp_list_pluck($curcats, 'term_id');
++					$latest['category'] = akseki_category_or_blank(akseki_get_descat($catspluck));
++					$latest['permalink'] = get_the_permalink();
++					$latest['shortname'] = akseki_get_shortname($latest["title"],$latest["id"],0);
++					
++					// Level
++					$levobj=akseki_category_or_blank(akseki_get_level_from_id($latest['id'],'post'));
++					if($levobj && $levobj->term_id){
++						$ll='<div class="news-meta-item"><span class="meta-label">Level:</span> <a href="'.get_category_link($levobj->term_id).'">'.$levobj->name.'</a></div>';
++					}else{
++						$ll='';
++					}
++					
++					// Pillar
++					$pilobj=akseki_category_or_blank(akseki_get_level_from_id($latest['id'],'post','pillar'));
++					if($pilobj && $pilobj->term_id){
++						$lp='<div class="news-meta-item"><span class="meta-label">Pillar:</span> <a href="'.get_category_link($pilobj->term_id).'">'.$pilobj->name.'</a></div>';
++					}else{
++						$lp='';
++					}
++					
++					// Theme
++					$thmid = akseki_get_theme_from_id($latest['id'],'post');
++					if(!empty($thmid)){
++						$thmobj=get_post(akseki_get_theme_from_id($latest['id'],'post'));
++						$lt='<div class="news-meta-item"><span class="meta-label">Theme:</span> <a href="'.get_permalink($thmobj->ID).'">'.$thmobj->post_title.'</a></div>';
++					}else{
++						$lt='';
++					}
++					
++					// Read more button
++					if(!has_tag("hasnocontent")){
++						$readmore = '<div class="news-card-cta"><a class="news-cta-btn" href="'.$latest["permalink"].'"><span>Read More</span><span class="cta-arrow">→</span></a></div>';
++					}else{			
++						$readmore = '';
++					}
++					
++					// Card background class based on level
++					$latest['cardbg'] = '';
++					$cardClass = 'news-card-default';
++					if($levobj && $levobj->name=='Ministerial-level Statements'){
++						$cardClass = 'news-card-ministerial';
++					}elseif($levobj && $levobj->name=='Summit Level Statements'){
++						$cardClass = 'news-card-summit';
++					}
++					
++					// Full title display
++					if($latest['shortname'] !== $latest['title']){
++						$st = '<div class="news-card-subtitle">'.$latest["title"].'</div>';
++					}else{
++						$st = '';
++					}
++					
++					// Thumbnail
++					if(has_post_thumbnail()):
++						$thethumb = get_the_post_thumbnail_url( $latest['id'], "medium_large" ); 
++					else:
++						$thethumb = wp_get_attachment_image_url( 1007, "medium_large" );
++					endif;
++					
++					$latest_card = '
++						<div class="latest-item">
++							<div class="news-card '.$cardClass.'" id="card_com-'.get_the_id().'">
++								<div class="news-card-image-wrapper">
++									<img src="'.$thethumb.'" class="news-card-image" alt="'.get_the_title().'"/>
++									<div class="news-card-image-overlay"></div>
++								</div>
++								
++								<div class="news-card-body">
++									<h3 class="news-card-title">'.akseki_get_shortname($latest["title"],$latest["id"],0).'</h3>'
++									.$st.
++									'<div class="news-card-date">'.akseki_get_the_meta($latest["id"]).'</div>
++									
++									<div class="news-meta-grid">
++										'.$ll.$lp.$lt.'
++										<div class="news-meta-item"><span class="meta-label">Topic:</span> <a href="'.get_category_link($latest["category"]).'">'.$latest["category"]->description.'</a></div>
++									</div>
++									'.$readmore.'
++								</div>
++							</div>
++						</div>';
++					echo($latest_card);
++					++$key;
++				endwhile;
++			endif;
++			wp_reset_postdata(); 
++			?>
++		</div>
++	</div>
++</div>
++
++<style>
++/* MODERN NEWS SECTION */
++.modern-news-section{
++	background:linear-gradient(180deg,rgba(10,14,26,.98) 0%,rgba(15,20,35,.95) 100%);
++	padding:80px 0 120px 0;
++	position:relative;
++	overflow:hidden;
++}
++
++.modern-news-section::before{
++	content:'';
++	position:absolute;
++	top:0;
++	left:0;
++	right:0;
++	bottom:0;
++	background:radial-gradient(circle at 70% 30%,rgba(206,17,38,.08) 0%,transparent 50%),
++				radial-gradient(circle at 30% 70%,rgba(11,61,145,.08) 0%,transparent 50%);
++	pointer-events:none;
++}
++
++.news-header{
++	text-align:center;
++	margin-bottom:60px;
++	position:relative;
++	z-index:2;
++}
++
++.news-title{
++	font-family:'Sora',sans-serif;
++	font-size:clamp(2rem,4vw,3.5rem);
++	font-weight:800;
++	color:#fff;
++	margin:0 0 20px 0;
++	letter-spacing:-.03em;
++	text-shadow:0 4px 20px rgba(0,0,0,.5);
++}
++
++.news-title-line{
++	width:100px;
++	height:5px;
++	background:linear-gradient(90deg,#CE1126 0%,#FF6B8A 100%);
++	margin:0 auto;
++	border-radius:3px;
++	box-shadow:0 2px 15px rgba(206,17,38,.5);
++}
++
++/* OWL CAROUSEL CUSTOMIZATION */
++.modern-news-carousel{
++	position:relative;
++	z-index:2;
++	padding-bottom:70px;
++}
++
++.modern-news-carousel .owl-stage-outer{
++	padding:20px 0 20px 0;
++}
++
++.modern-news-carousel .owl-dots{
++	text-align:center;
++	position:absolute;
++	bottom:0;
++	left:0;
++	right:0;
++	margin-top:0;
++}
++
++.modern-news-carousel .owl-dot{
++	display:inline-block;
++	width:12px;
++	height:12px;
++	background:rgba(255,255,255,.2);
++	border-radius:50%;
++	margin:0 6px;
++	transition:all .3s ease;
++	border:2px solid transparent;
++}
++
++.modern-news-carousel .owl-dot.active{
++	background:#CE1126;
++	border-color:rgba(206,17,38,.3);
++	box-shadow:0 0 15px rgba(206,17,38,.5);
++}
++
++.modern-news-carousel .owl-dot:hover{
++	background:rgba(206,17,38,.5);
++}
++
++/* NEWS CARD */
++.latest-item{
++	padding:10px;
++}
++
++.news-card{
++	background:rgba(20,25,40,.9);
++	border:1px solid rgba(255,255,255,.1);
++	border-radius:24px;
++	overflow:hidden;
++	transition:all .4s cubic-bezier(.4,0,.2,1);
++	height:100%;
++	display:flex;
++	flex-direction:column;
++	cursor:pointer;
++}
++
++.news-card:hover{
++	transform:translateY(-8px);
++	border-color:rgba(206,17,38,.5);
++	box-shadow:0 20px 50px rgba(0,0,0,.5),
++				0 0 0 1px rgba(206,17,38,.3);
++}
++
++/* Card variants */
++.news-card-ministerial{
++	border-color:rgba(206,17,38,.2);
++}
++
++.news-card-summit{
++	border-color:rgba(11,61,145,.2);
++}
++
++.news-card-ministerial:hover{
++	box-shadow:0 20px 50px rgba(206,17,38,.3),
++				0 0 0 1px rgba(206,17,38,.5);
++}
++
++.news-card-summit:hover{
++	box-shadow:0 20px 50px rgba(11,61,145,.3),
++				0 0 0 1px rgba(11,61,145,.5);
++}
++
++/* Image section */
++.news-card-image-wrapper{
++	position:relative;
++	width:100%;
++	padding-top:60%;
++	overflow:hidden;
++}
++
++.news-card-image{
++	position:absolute;
++	top:0;
++	left:0;
++	width:100%;
++	height:100%;
++	object-fit:cover;
++	transition:transform .6s cubic-bezier(.4,0,.2,1);
++}
++
++.news-card:hover .news-card-image{
++	transform:scale(1.1);
++}
++
++.news-card-image-overlay{
++	position:absolute;
++	bottom:0;
++	left:0;
++	right:0;
++	height:50%;
++	background:linear-gradient(to top,rgba(20,25,40,.95) 0%,transparent 100%);
++	pointer-events:none;
++}
++
++/* Card body */
++.news-card-body{
++	padding:24px;
++	flex:1;
++	display:flex;
++	flex-direction:column;
++}
++
++.news-card-title{
++	font-family:'Sora',sans-serif;
++	font-size:1.3rem;
++	font-weight:700;
++	color:#fff;
++	margin:0 0 8px 0;
++	line-height:1.3;
++	letter-spacing:-.02em;
++	display:-webkit-box;
++	-webkit-line-clamp:2;
++	-webkit-box-orient:vertical;
++	overflow:hidden;
++	transition:color .3s ease;
++}
++
++.news-card:hover .news-card-title{
++	color:#FF6B8A;
++}
++
++.news-card-subtitle{
++	font-family:'Inter',sans-serif;
++	font-size:.9rem;
++	font-weight:400;
++	color:rgba(255,255,255,.6);
++	margin-bottom:12px;
++	line-height:1.4;
++	display:-webkit-box;
++	-webkit-line-clamp:2;
++	-webkit-box-orient:vertical;
++	overflow:hidden;
++}
++
++.news-card-date{
++	font-family:'Inter',sans-serif;
++	font-size:.85rem;
++	color:rgba(255,255,255,.5);
++	margin-bottom:16px;
++	padding-bottom:16px;
++	border-bottom:1px solid rgba(255,255,255,.1);
++}
++
++/* Meta grid */
++.news-meta-grid{
++	flex:1;
++	margin-bottom:20px;
++}
++
++.news-meta-item{
++	font-family:'Inter',sans-serif;
++	font-size:.85rem;
++	color:rgba(255,255,255,.7);
++	margin-bottom:10px;
++	line-height:1.5;
++}
++
++.news-meta-item .meta-label{
++	font-weight:600;
++	color:rgba(255,255,255,.5);
++}
++
++.news-meta-item a{
++	color:#FF6B8A;
++	text-decoration:none;
++	transition:color .3s ease;
++	font-style:italic;
++}
++
++.news-meta-item a:hover{
++	color:#CE1126;
++	text-decoration:underline;
++}
++
++/* CTA Button */
++.news-card-cta{
++	margin-top:auto;
++}
++
++.news-cta-btn{
++	display:inline-flex;
++	align-items:center;
++	gap:10px;
++	font-family:'Inter',sans-serif;
++	font-size:.9rem;
++	font-weight:700;
++	color:#fff;
++	background:linear-gradient(135deg,#CE1126 0%,#FF4757 100%);
++	padding:12px 24px;
++	border-radius:16px;
++	text-decoration:none;
++	transition:all .3s cubic-bezier(.4,0,.2,1);
++	box-shadow:0 8px 20px rgba(206,17,38,.3);
++}
++
++.news-cta-btn:hover{
++	transform:translateY(-2px);
++	box-shadow:0 12px 30px rgba(206,17,38,.5);
++	text-decoration:none;
++	color:#fff;
++}
++
++.news-cta-btn:active{
++	transform:translateY(0);
++}
++
++.cta-arrow{
++	font-size:1.1rem;
++	transition:transform .3s ease;
++}
++
++.news-cta-btn:hover .cta-arrow{
++	transform:translateX(4px);
++}
++
++/* RESPONSIVE */
++@media(max-width:768px){
++	.modern-news-section{
++		padding:60px 0 100px 0;
++	}
++	.news-header{
++		margin-bottom:40px;
++	}
++	.news-card-title{
++		font-size:1.15rem;
++	}
++	.modern-news-carousel{
++		padding-bottom:60px;
++	}
++}
++</style>
++
++<script type="text/javascript">	
++jQuery(function($) {						
++	$("#latestnewsCarousel").owlCarousel({
++		items:3,
++		loop:true,
++		dots:false,	
++		dotsEach:true,
++		margin:10,
++		autoplay:true,
++		autoplayTimeout:6000,
++		autoplayHoverPause:true,
++		responsiveClass:true,						
++		responsive:{
++			0:{
++				items:1									
++			},
++			640:{
++				items:2								
++			},
++			1000:{
++				items:3									
++			}
++		}
++	});				
++});
+ </script>
+\ No newline at end of file
+diff -ruN '--exclude=*.webp' '--exclude=*.png' oldtheme/akseki-apt-improvement/template-parts/front-topnew4.php fix/akseki-apt-improvement/template-parts/front-topnew4.php
+--- oldtheme/akseki-apt-improvement/template-parts/front-topnew4.php	2025-11-10 11:02:44.000000000 +0000
++++ fix/akseki-apt-improvement/template-parts/front-topnew4.php	2026-12-11 10:48:26.523433467 +0000
+@@ -1,292 +1,292 @@
+-<?php
+-	//main query, for carousel and front top
+-	$ftn_args = [
+-		'tag' => 'front',
+-		'posts_per_page' => 7,
+-	];
+-	$ftn_query = new WP_Query($ftn_args);
+-	
+-	function a_get_the_post_thumbnail_url(){
+-		$th = get_the_post_thumbnail_url(get_the_ID(),"large");
+-		return $th !== false ? $th : wp_get_attachment_image_url(1007,"large");
+-	}
+-	
+-	$ftn_featured = $ftn_sidebar = $ftn_bottom = $ftn_script = '';
+-	$post_index = 0;
+-	
+-	if ($ftn_query->have_posts()) : 
+-		while ($ftn_query->have_posts()) : $ftn_query->the_post();
+-			$ftn_ID = get_the_ID();
+-			$ftn_title = strip_tags(get_the_title());
+-			
+-			$aa = [];
+-			$ftn_categories = get_the_category();
+-			$cats = array_merge(
+-				akseki_get_ministrial_categories(),
+-				[akseki_get_dg_categories(), akseki_get_wg_categories(), akseki_get_som_categories(), 
+-				 akseki_get_othlev_categories(), 'summit-level-statements', 'cpr3']
+-			);
+-			foreach($ftn_categories as $cat) $aa[] = $cat->slug;
+-			$ab = array_intersect($aa, $cats);
+-			$catObj = get_category_by_slug(implode($ab));
+-			$ad = !empty($catObj) ? $catObj->description : "";
+-			
+-			if(!empty($ab)){
+-				$ftn_SM = akseki_get_SM($ftn_ID);
+-				$ftn_smornot = empty($ftn_SM) ? akseki_get_shortname($ftn_title, $ftn_ID, 7) : $ftn_SM;
+-			} else {
+-				$ftn_smornot = $ftn_title;
+-			}
+-			
+-			if(strlen($ftn_smornot) > 60) $ftn_smornot = substr($ftn_smornot, 0, 57) . '...';
+-			if(strlen($ad) > 120) $ad = substr($ad, 0, 117) . '...';
+-			
+-			$ftn_smornot = preg_replace(['/\s+/', '/-/'], ['&nbsp;', '&#8209;'], $ftn_smornot);
+-			
+-			$card_content = '
+-				<div class="bento-card-bg" style="background-image: url('.a_get_the_post_thumbnail_url().');"></div>
+-				<div class="bento-card-overlay"></div>
+-				<div class="bento-card-content">
+-					<h3 class="bento-card-title">'.$ftn_smornot.'</h3>
+-					<p class="bento-card-desc">'.$ad.'</p>
+-					<span class="bento-card-arrow">→</span>
+-				</div>
+-			';
+-			
+-			if($post_index == 0){
+-				$ftn_featured = '<div class="bento-featured bento-card" data-idx="0" id="card_'.$ftn_ID.'">'.$card_content.'</div>';
+-			} elseif($post_index >= 1 && $post_index <= 2){
+-				$ftn_sidebar .= '<div class="bento-sidebar-item bento-card" data-idx="'.$post_index.'" id="card_'.$ftn_ID.'">'.$card_content.'</div>';
+-			} else {
+-				$ftn_bottom .= '<div class="bento-bottom-item bento-card" data-idx="'.$post_index.'" id="card_'.$ftn_ID.'">'.$card_content.'</div>';
+-			}
+-			
+-			$ftn_script .= '<script>jQuery(function($){$("#card_'.$ftn_ID.'").click(function(){location.href="'.get_the_permalink().'";});});</script>';
+-			$post_index++;
+-		endwhile;
+-	endif;
+-?>
+-
+-<section class="d-none d-lg-flex bentoSection">
+-	<div class="bentoContainer container-fluid">
+-		<div class="row h-100 align-items-center">
+-			<div class="col-lg-4 bentoSidebar">
+-				<div class="bento-info-box">
+-					<div class="bento-badge">EST. 1997</div>
+-					<h1 class="bento-title">
+-						<span class="title-main">ASEAN</span>
+-						<span class="title-accent">Plus Three</span>
+-					</h1>
+-					<div class="bento-line"></div>
+-					<!--<p class="bento-subtitle">Strengthening Regional Cooperation</p>-->
+-					<div class="bento-nav">
+-						<a class="bento-link" href="#front-about">
+-							<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="2"/><path d="M10 6v8M6 10h8" stroke="currentColor" stroke-width="2"/></svg>
+-							<span>About</span>
+-						</a>
+-						<a class="bento-link" href="#front-news">
+-							<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="3" y="4" width="14" height="12" rx="2" stroke="currentColor" stroke-width="2"/><path d="M7 8h6M7 12h4" stroke="currentColor" stroke-width="2"/></svg>
+-							<span>News</span>
+-						</a>
+-						<a class="bento-link" href="#front-resources">
+-							<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 6h12M4 10h12M4 14h8" stroke="currentColor" stroke-width="2"/></svg>
+-							<span>Resources</span>
+-						</a>
+-						<a class="bento-link" href="#front-events">
+-							<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="3" y="4" width="14" height="13" rx="2" stroke="currentColor" stroke-width="2"/><path d="M7 2v4M13 2v4M3 8h14" stroke="currentColor" stroke-width="2"/></svg>
+-							<span>Agenda</span>
+-						</a>
+-					</div>
+-				</div>
+-			</div>
+-			<div class="col-lg-8 d-flex align-items-center justify-content-end">
+-				<div class="bento-grid">
+-					<div class="bento-top"><?php echo $ftn_featured; ?><div class="bento-sidebar-col"><?php echo $ftn_sidebar; ?></div></div>
+-					<div class="bento-bottom"><?php echo $ftn_bottom; ?></div>
+-				</div>
+-			</div>
+-		</div>
+-	</div>
+-	<?php echo $ftn_script; ?>
+-</section>
+-
+-<div class="d-flex d-lg-none modern-mobile-hero">
+-	<div class="mobile-hero-wrapper">
+-		<div id="mobileCarousel" class="carousel slide carousel-fade" data-ride="carousel" data-interval="6000">
+-			<div class="carousel-inner">
+-			<?php
+-			$mobile_key = 0;
+-			if ($ftn_query->have_posts()) : 
+-				$ftn_query->rewind_posts();
+-				while ($ftn_query->have_posts()) : $ftn_query->the_post();
+-			?>
+-				<div class="carousel-item<?php echo($mobile_key==0 ? " active" : ""); ?>">
+-					<div class="mobile-hero-slide">
+-						<div class="mobile-hero-bg" style="background-image: url('<?php echo a_get_the_post_thumbnail_url() ?>');"></div>
+-						<div class="mobile-hero-gradient"></div>
+-						<div class="mobile-hero-content">
+-							<h2 class="mobile-hero-title"><?php echo get_the_title() ?></h2>
+-							<div class="mobile-hero-meta">
+-								<span class="mobile-meta-pill"><?php echo(akseki_get_the_meta(get_the_ID())); ?></span>
+-							</div>
+-							<a href="<?php echo get_post_permalink(); ?>" class="mobile-hero-cta">
+-								<span>Read More</span>
+-								<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M7 3l7 7-7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+-							</a>
+-						</div>
+-					</div>
+-				</div>
+-			<?php 
+-				$mobile_key++;
+-				endwhile;
+-			endif; 
+-			?>
+-			</div>
+-		</div>
+-	</div>
+-	
+-	<nav class="mobile-bottom-nav">
+-		<a href="#front-about" class="mobile-nav-link smoothscroll">
+-			<div class="mobile-nav-icon-wrap">
+-				<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+-			</div>
+-			<span class="mobile-nav-text">About</span>
+-		</a>
+-		<a href="#front-news" class="mobile-nav-link smoothscroll">
+-			<div class="mobile-nav-icon-wrap">
+-				<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h5"/></svg>
+-			</div>
+-			<span class="mobile-nav-text">News</span>
+-		</a>
+-		<a href="#front-resources" class="mobile-nav-link smoothscroll">
+-			<div class="mobile-nav-icon-wrap">
+-				<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7h14M5 12h14M5 17h10"/></svg>
+-			</div>
+-			<span class="mobile-nav-text">Resources</span>
+-		</a>
+-		<a href="#front-events" class="mobile-nav-link smoothscroll">
+-			<div class="mobile-nav-icon-wrap">
+-				<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 9h16"/></svg>
+-			</div>
+-			<span class="mobile-nav-text">Agenda</span>
+-		</a>
+-	</nav>
+-</div>
+-
+-<style>
+-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@400;500;600;700;800&display=swap');
+-.bentoSection{background:url("<?php echo(get_template_directory_uri().'/img/mb3.webp'); ?>") no-repeat center center;background-size:cover;background-attachment:fixed;overflow:hidden;position:relative;min-height:100vh;height:auto;padding:60px 0}
+-.bentoSection::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(135deg,rgba(10,14,26,.75) 0%,rgba(10,14,26,.85) 100%);z-index:0}
+-.bentoSection::after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(circle at 20% 30%,rgba(206,17,38,.15) 0%,transparent 60%),radial-gradient(circle at 80% 70%,rgba(11,61,145,.15) 0%,transparent 60%);z-index:1}
+-.bentoContainer{min-height:100vh;position:relative;z-index:2;padding:60px 80px}
+-.bentoSidebar{position:relative;z-index:10}
+-.bento-info-box{background:transparent;backdrop-filter:none;border:none;border-radius:32px;padding:50px 40px;margin-bottom:60px;animation:slideInLeft 1s ease-out}
+-@keyframes slideInLeft{0%{opacity:0;transform:translateX(-40px)}100%{opacity:1;transform:translateX(0)}}
+-.bento-badge{display:inline-block;font-family:'Inter',sans-serif;font-size:.7rem;font-weight:700;color:#CE1126;background:rgba(206,17,38,.12);border:1px solid rgba(206,17,38,.3);padding:8px 18px;border-radius:20px;margin-bottom:1.5rem;letter-spacing:2px;text-transform:uppercase;animation:pulse 3s ease-in-out infinite}
+-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(206,17,38,.4)}50%{box-shadow:0 0 0 8px rgba(206,17,38,0)}}
+-.bento-title{font-family:'Sora',sans-serif;font-size:clamp(3rem,6vw,5rem);font-weight:900;letter-spacing:-.05em;line-height:.95;margin:0;display:flex;flex-direction:column;gap:.1rem}
+-.title-main{color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.5)}
+-.title-accent{background:linear-gradient(135deg,#CE1126 0%,#FF6B8A 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 2px 10px rgba(206,17,38,.4))}
+-.bento-line{width:100px;height:5px;background:linear-gradient(90deg,#CE1126 0%,#FF6B8A 100%);margin:1.5rem 0;border-radius:3px;box-shadow:0 2px 15px rgba(206,17,38,.5);animation:expand 1.5s ease-out}
+-@keyframes expand{0%{width:0;opacity:0}100%{width:100px;opacity:1}}
+-.bento-subtitle{font-family:'Inter',sans-serif;font-size:1.05rem;font-weight:500;color:rgba(255,255,255,.7);margin:0 0 2rem 0;letter-spacing:.5px}
+-.bento-nav{display:flex;flex-direction:column;gap:.8rem}
+-.bento-link{display:flex;align-items:center;gap:1rem;color:rgba(255,255,255,.95)!important;text-decoration:none;font-family:'Inter',sans-serif;font-size:1rem;font-weight:600;padding:1rem 1.3rem;border-radius:18px;background:transparent;border:1px solid rgba(255,255,255,.2);transition:all .3s cubic-bezier(.4,0,.2,1)}
+-.bento-link:hover{background:rgba(255,255,255,.1);border-color:rgba(206,17,38,.6);transform:translateX(8px);box-shadow:0 8px 25px rgba(206,17,38,.3);text-decoration:none;color:#fff!important}
+-.bento-link svg{color:#CE1126;transition:transform .3s ease}
+-.bento-link:hover svg{transform:scale(1.15) rotate(-5deg)}
+-.bento-grid{width:100%;max-width:850px;animation:fadeIn 1s ease-out}
+-@keyframes fadeIn{0%{opacity:0;transform:translateY(30px)}100%{opacity:1;transform:translateY(0)}}
+-.bento-top{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-bottom:16px;height:520px}
+-.bento-featured{grid-row:1/3;min-height:100%}
+-.bento-sidebar-col{display:flex;flex-direction:column;gap:16px;height:100%}
+-.bento-bottom{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;height:240px}
+-.bento-card{position:relative;border-radius:24px;overflow:hidden;cursor:pointer;transition:all .4s cubic-bezier(.4,0,.2,1);border:1px solid rgba(255,255,255,.1);min-height:200px}
+-.bento-card:hover{transform:translateY(-8px) scale(1.02);border-color:rgba(206,17,38,.5);box-shadow:0 25px 60px rgba(0,0,0,.6),0 0 0 1px rgba(206,17,38,.3),inset 0 0 0 1px rgba(255,255,255,.1);z-index:10}
+-.bento-card-bg{position:absolute;top:0;left:0;right:0;bottom:0;background-size:cover;background-position:center;transition:transform .6s cubic-bezier(.4,0,.2,1)}
+-.bento-card:hover .bento-card-bg{transform:scale(1.08)}
+-.bento-card-overlay{position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(to top,rgba(10,14,26,.95) 0%,rgba(10,14,26,.65) 40%,rgba(10,14,26,.3) 70%,transparent 100%);z-index:1;transition:background .4s ease}
+-.bento-card:hover .bento-card-overlay{background:linear-gradient(to top,rgba(10,14,26,.98) 0%,rgba(10,14,26,.75) 45%,rgba(10,14,26,.4) 75%,rgba(10,14,26,.1) 100%)}
+-.bento-card-content{position:absolute;bottom:30px;left:0;right:0;padding:0 32px;color:#fff;z-index:2;transition:transform .4s ease}
+-.bento-card:hover .bento-card-content{transform:translateY(-5px)}
+-.bento-sidebar-item .bento-card-content{padding:0 20px;bottom:20px}
+-.bento-bottom-item .bento-card-content{padding:0 24px;bottom:25px}
+-.bento-card-title{font-family:'Sora',sans-serif;font-size:1.85rem;font-weight:700;margin:0 0 12px 0;line-height:1.2;color:#fff!important;letter-spacing:-.02em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 4px 16px rgba(0,0,0,.8);transition:all .3s ease}
+-.bento-card:hover .bento-card-title{color:#FF6B8A!important;text-shadow:0 4px 20px rgba(206,17,38,.6)}
+-.bento-sidebar-item .bento-card-title{font-size:1.15rem;margin-bottom:8px}
+-.bento-bottom-item .bento-card-title{font-size:1.25rem;margin-bottom:10px}
+-.bento-card-desc{font-family:'Inter',sans-serif;font-size:.95rem;margin:0 0 16px 0;line-height:1.6;color:rgba(255,255,255,.8);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:400;transition:color .3s ease}
+-.bento-card:hover .bento-card-desc{color:rgba(255,255,255,.95)}
+-.bento-sidebar-item .bento-card-desc,.bento-bottom-item .bento-card-desc{font-size:.85rem;margin-bottom:12px}
+-.bento-card-arrow{display:inline-flex;align-items:center;justify-content:center;width:45px;height:45px;background:rgba(206,17,38,.9);border-radius:50%;font-size:1.3rem;color:#fff;opacity:0;transform:scale(.8);transition:all .4s cubic-bezier(.4,0,.2,1);box-shadow:0 8px 20px rgba(206,17,38,.4)}
+-.bento-card:hover .bento-card-arrow{opacity:1;transform:scale(1)}
+-.bento-card:hover .bento-card-arrow:hover{background:#CE1126;transform:scale(1.1);box-shadow:0 12px 30px rgba(206,17,38,.6)}
+-.bento-sidebar-item .bento-card-arrow,.bento-bottom-item .bento-card-arrow{width:38px;height:38px;font-size:1.1rem}
+-.bento-featured{animation:reveal 1s ease-out .3s both;height:100%}
+-.bento-sidebar-item{flex:1;animation:reveal 1s ease-out both;min-height:250px}
+-.bento-sidebar-item:nth-child(1){animation-delay:.4s}
+-.bento-sidebar-item:nth-child(2){animation-delay:.5s}
+-.bento-bottom-item{animation:reveal 1s ease-out both;height:100%}
+-.bento-bottom-item:nth-child(1){animation-delay:.6s}
+-.bento-bottom-item:nth-child(2){animation-delay:.7s}
+-.bento-bottom-item:nth-child(3){animation-delay:.8s}
+-.bento-bottom-item:nth-child(4){animation-delay:.9s}
+-@keyframes reveal{0%{opacity:0;transform:translateY(30px) scale(.96);filter:blur(8px)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+-.modern-mobile-hero{display:flex;flex-direction:column;min-height:auto;background:#0a0e1a}
+-.mobile-hero-wrapper{flex:1;position:relative;overflow:hidden;min-height:calc(100vh - 85px)}
+-#mobileCarousel{height:100%}
+-#mobileCarousel .carousel-inner{height:100%}
+-.carousel-fade .carousel-item{opacity:0;transition:opacity 1.5s ease-in-out}
+-.carousel-fade .carousel-item.active{opacity:1}
+-.mobile-hero-slide{position:relative;height:calc(100vh - 85px);max-height:calc(100vh - 85px);display:flex;align-items:flex-end;overflow:hidden;padding-bottom:110px}
+-.mobile-hero-bg{position:absolute;top:0;left:0;right:0;bottom:0;background-size:cover;background-position:center;z-index:1;animation:zoomSlow 15s ease-in-out infinite alternate}
+-@keyframes zoomSlow{0%{transform:scale(1)}100%{transform:scale(1.08)}}
+-.mobile-hero-gradient{position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(10,14,26,0) 0%,rgba(10,14,26,0.2) 30%,rgba(10,14,26,0.8) 60%,rgba(10,14,26,0.95) 85%,rgba(10,14,26,1) 100%);z-index:2}
+-.mobile-hero-content{position:relative;z-index:3;padding:0 24px;width:100%;max-width:600px}
+-.mobile-hero-title{font-family:'Sora',-apple-system,sans-serif;font-size:1.85rem;font-weight:800;line-height:1.2;color:#fff;margin:0 0 12px 0;text-shadow:0 4px 20px rgba(0,0,0,0.8);letter-spacing:-0.02em}
+-.mobile-hero-meta{margin-bottom:20px}
+-.mobile-meta-pill{display:inline-flex;align-items:center;gap:6px;font-family:'Inter',-apple-system,sans-serif;font-size:0.88rem;color:rgba(255,255,255,0.95);background:rgba(255,255,255,0.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:7px 16px;border-radius:20px;border:1px solid rgba(255,255,255,0.18);font-weight:500}
+-.mobile-hero-cta{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(135deg,#CE1126 0%,#FF4757 100%);color:#fff;padding:14px 28px;border-radius:28px;font-family:'Inter',-apple-system,sans-serif;font-size:0.95rem;font-weight:700;text-decoration:none;box-shadow:0 8px 24px rgba(206,17,38,0.45);transition:all 0.3s cubic-bezier(0.4,0,0.2,1)}
+-.mobile-hero-cta:active{transform:scale(0.96);box-shadow:0 4px 16px rgba(206,17,38,0.5)}
+-.mobile-hero-cta svg{transition:transform 0.3s ease}
+-.mobile-hero-cta:active svg{transform:translateX(2px)}
+-.mobile-bottom-nav{display:grid;grid-template-columns:repeat(4,1fr);background:rgba(10,14,26,0.98);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid rgba(255,255,255,0.08);box-shadow:0 -4px 20px rgba(0,0,0,0.4);position:sticky;bottom:0;left:0;right:0;z-index:100}
+-.mobile-nav-link{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:11px 8px;text-decoration:none;position:relative;transition:all 0.2s ease}
+-.mobile-nav-link::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:0;height:3px;background:linear-gradient(90deg,#CE1126,#FF4757);border-radius:0 0 3px 3px;transition:width 0.25s ease}
+-.mobile-nav-link:active::before{width:55%}
+-.mobile-nav-icon-wrap{width:46px;height:46px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,0.65);margin-bottom:3px;transition:all 0.2s ease}
+-.mobile-nav-link:active .mobile-nav-icon-wrap{color:#CE1126;transform:scale(1.08)}
+-.mobile-nav-text{font-family:'Inter',-apple-system,sans-serif;font-size:0.72rem;font-weight:600;color:rgba(255,255,255,0.7);transition:color 0.2s ease}
+-.mobile-nav-link:active .mobile-nav-text{color:#fff}
+-@media(max-width:1400px){.bento-grid{max-width:750px}.bento-top{height:480px}.bento-bottom{height:220px}}
+-@media(max-width:1200px){.bentoContainer{padding:40px 50px}.bento-grid{max-width:650px}.bento-top{height:440px;gap:14px}.bento-bottom{height:200px;gap:14px;grid-template-columns:repeat(2,1fr)}.bento-sidebar-col{gap:14px}}
+-@media(max-width:992px){.bento-top{grid-template-columns:1fr;min-height:auto}.bento-featured{min-height:400px}.bento-sidebar-col{flex-direction:row;min-height:220px}.bento-bottom{grid-template-columns:1fr;min-height:auto}.bento-bottom-item{min-height:220px}}
+-@media(max-width:768px){.bentoContainer{padding:30px 20px}.bento-featured{min-height:350px}.bento-sidebar-col{min-height:200px}.bento-bottom-item{min-height:200px}.mobile-hero-slide{height:calc(100vh - 85px);max-height:calc(100vh - 85px)}}
+-@media(max-width:576px){.mobile-hero-title{font-size:1.65rem}.mobile-hero-content{padding:20px 20px 25px}.mobile-hero-cta{padding:12px 24px;font-size:0.9rem}}
+-@media(max-width:380px){.mobile-hero-title{font-size:1.5rem}.mobile-hero-content{padding:18px 18px 22px}.mobile-hero-cta{padding:11px 22px;font-size:0.88rem}.mobile-nav-icon-wrap{width:42px;height:42px}.mobile-nav-text{font-size:0.68rem}}
+-@media(min-height:800px){.mobile-hero-slide{height:calc(100vh - 85px);max-height:calc(100vh - 85px)}}
+-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+-.carousel-control-prev,.carousel-control-next,.carousel-control-prev-icon,.carousel-control-next-icon,button[data-slide="prev"],button[data-slide="next"],a[data-slide="prev"],a[data-slide="next"],.carousel-indicators{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:0!important;height:0!important;position:absolute!important;left:-9999px!important}
+-</style>
+-
+-<script>
+-jQuery(function($){
+-	// Modern smooth scroll with easing
+-	$('.smoothscroll, a[href^="#"]').on('click', function(e){
+-		var target = $(this.getAttribute('href'));
+-		if(target.length){
+-			e.preventDefault();
+-			var offset = 0;
+-			// Add offset for fixed headers if needed
+-			if($('.mobile-bottom-nav').is(':visible')){
+-				offset = 85; // Mobile bottom nav height
+-			}
+-			$('html, body').stop().animate({
+-				scrollTop: target.offset().top - offset
+-			}, 800, 'swing'); // 800ms with swing easing
+-		}
+-	});
+-});
+-</script>
+-
+-<?php wp_reset_postdata(); ?>
++<?php
++	//main query, for carousel and front top
++	$ftn_args = [
++		'tag' => 'front',
++		'posts_per_page' => 7,
++	];
++	$ftn_query = new WP_Query($ftn_args);
++	
++	function a_get_the_post_thumbnail_url(){
++		$th = get_the_post_thumbnail_url(get_the_ID(),"large");
++		return $th !== false ? $th : wp_get_attachment_image_url(1007,"large");
++	}
++	
++	$ftn_featured = $ftn_sidebar = $ftn_bottom = $ftn_script = '';
++	$post_index = 0;
++	
++	if ($ftn_query->have_posts()) : 
++		while ($ftn_query->have_posts()) : $ftn_query->the_post();
++			$ftn_ID = get_the_ID();
++			$ftn_title = strip_tags(get_the_title());
++			
++			$aa = [];
++			$ftn_categories = get_the_category();
++			$cats = array_merge(
++				akseki_get_ministrial_categories(),
++				[akseki_get_dg_categories(), akseki_get_wg_categories(), akseki_get_som_categories(), 
++				 akseki_get_othlev_categories(), 'summit-level-statements', 'cpr3']
++			);
++			foreach($ftn_categories as $cat) $aa[] = $cat->slug;
++			$ab = array_intersect($aa, array_filter($cats, 'is_string')); // the nested lists in $cats can never match a slug; PHP 8 warns about them
++			$catObj = get_category_by_slug(implode($ab));
++			$ad = !empty($catObj) ? $catObj->description : "";
++			
++			if(!empty($ab)){
++				$ftn_SM = akseki_get_SM($ftn_ID);
++				$ftn_smornot = empty($ftn_SM) ? akseki_get_shortname($ftn_title, $ftn_ID, 7) : $ftn_SM;
++			} else {
++				$ftn_smornot = $ftn_title;
++			}
++			
++			if(strlen($ftn_smornot) > 60) $ftn_smornot = substr($ftn_smornot, 0, 57) . '...';
++			if(strlen($ad) > 120) $ad = substr($ad, 0, 117) . '...';
++			
++			$ftn_smornot = preg_replace(['/\s+/', '/-/'], ['&nbsp;', '&#8209;'], $ftn_smornot);
++			
++			$card_content = '
++				<div class="bento-card-bg" style="background-image: url('.a_get_the_post_thumbnail_url().');"></div>
++				<div class="bento-card-overlay"></div>
++				<div class="bento-card-content">
++					<h3 class="bento-card-title">'.$ftn_smornot.'</h3>
++					<p class="bento-card-desc">'.$ad.'</p>
++					<span class="bento-card-arrow">→</span>
++				</div>
++			';
++			
++			if($post_index == 0){
++				$ftn_featured = '<div class="bento-featured bento-card" data-idx="0" id="card_'.$ftn_ID.'">'.$card_content.'</div>';
++			} elseif($post_index >= 1 && $post_index <= 2){
++				$ftn_sidebar .= '<div class="bento-sidebar-item bento-card" data-idx="'.$post_index.'" id="card_'.$ftn_ID.'">'.$card_content.'</div>';
++			} else {
++				$ftn_bottom .= '<div class="bento-bottom-item bento-card" data-idx="'.$post_index.'" id="card_'.$ftn_ID.'">'.$card_content.'</div>';
++			}
++			
++			$ftn_script .= '<script>jQuery(function($){$("#card_'.$ftn_ID.'").click(function(){location.href="'.get_the_permalink().'";});});</script>';
++			$post_index++;
++		endwhile;
++	endif;
++?>
++
++<section class="d-none d-lg-flex bentoSection">
++	<div class="bentoContainer container-fluid">
++		<div class="row h-100 align-items-center">
++			<div class="col-lg-4 bentoSidebar">
++				<div class="bento-info-box">
++					<div class="bento-badge">EST. 1997</div>
++					<h1 class="bento-title">
++						<span class="title-main">ASEAN</span>
++						<span class="title-accent">Plus Three</span>
++					</h1>
++					<div class="bento-line"></div>
++					<!--<p class="bento-subtitle">Strengthening Regional Cooperation</p>-->
++					<div class="bento-nav">
++						<a class="bento-link" href="#front-about">
++							<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="2"/><path d="M10 6v8M6 10h8" stroke="currentColor" stroke-width="2"/></svg>
++							<span>About</span>
++						</a>
++						<a class="bento-link" href="#front-news">
++							<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="3" y="4" width="14" height="12" rx="2" stroke="currentColor" stroke-width="2"/><path d="M7 8h6M7 12h4" stroke="currentColor" stroke-width="2"/></svg>
++							<span>News</span>
++						</a>
++						<a class="bento-link" href="#front-resources">
++							<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 6h12M4 10h12M4 14h8" stroke="currentColor" stroke-width="2"/></svg>
++							<span>Resources</span>
++						</a>
++						<a class="bento-link" href="#front-events">
++							<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="3" y="4" width="14" height="13" rx="2" stroke="currentColor" stroke-width="2"/><path d="M7 2v4M13 2v4M3 8h14" stroke="currentColor" stroke-width="2"/></svg>
++							<span>Agenda</span>
++						</a>
++					</div>
++				</div>
++			</div>
++			<div class="col-lg-8 d-flex align-items-center justify-content-end">
++				<div class="bento-grid">
++					<div class="bento-top"><?php echo $ftn_featured; ?><div class="bento-sidebar-col"><?php echo $ftn_sidebar; ?></div></div>
++					<div class="bento-bottom"><?php echo $ftn_bottom; ?></div>
++				</div>
++			</div>
++		</div>
++	</div>
++	<?php echo $ftn_script; ?>
++</section>
++
++<div class="d-flex d-lg-none modern-mobile-hero">
++	<div class="mobile-hero-wrapper">
++		<div id="mobileCarousel" class="carousel slide carousel-fade" data-ride="carousel" data-interval="6000">
++			<div class="carousel-inner">
++			<?php
++			$mobile_key = 0;
++			if ($ftn_query->have_posts()) : 
++				$ftn_query->rewind_posts();
++				while ($ftn_query->have_posts()) : $ftn_query->the_post();
++			?>
++				<div class="carousel-item<?php echo($mobile_key==0 ? " active" : ""); ?>">
++					<div class="mobile-hero-slide">
++						<div class="mobile-hero-bg" style="background-image: url('<?php echo a_get_the_post_thumbnail_url() ?>');"></div>
++						<div class="mobile-hero-gradient"></div>
++						<div class="mobile-hero-content">
++							<h2 class="mobile-hero-title"><?php echo get_the_title() ?></h2>
++							<div class="mobile-hero-meta">
++								<span class="mobile-meta-pill"><?php echo(akseki_get_the_meta(get_the_ID())); ?></span>
++							</div>
++							<a href="<?php echo get_post_permalink(); ?>" class="mobile-hero-cta">
++								<span>Read More</span>
++								<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M7 3l7 7-7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
++							</a>
++						</div>
++					</div>
++				</div>
++			<?php 
++				$mobile_key++;
++				endwhile;
++			endif; 
++			?>
++			</div>
++		</div>
++	</div>
++	
++	<nav class="mobile-bottom-nav">
++		<a href="#front-about" class="mobile-nav-link smoothscroll">
++			<div class="mobile-nav-icon-wrap">
++				<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
++			</div>
++			<span class="mobile-nav-text">About</span>
++		</a>
++		<a href="#front-news" class="mobile-nav-link smoothscroll">
++			<div class="mobile-nav-icon-wrap">
++				<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h5"/></svg>
++			</div>
++			<span class="mobile-nav-text">News</span>
++		</a>
++		<a href="#front-resources" class="mobile-nav-link smoothscroll">
++			<div class="mobile-nav-icon-wrap">
++				<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7h14M5 12h14M5 17h10"/></svg>
++			</div>
++			<span class="mobile-nav-text">Resources</span>
++		</a>
++		<a href="#front-events" class="mobile-nav-link smoothscroll">
++			<div class="mobile-nav-icon-wrap">
++				<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 9h16"/></svg>
++			</div>
++			<span class="mobile-nav-text">Agenda</span>
++		</a>
++	</nav>
++</div>
++
++<style>
++@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@400;500;600;700;800&display=swap');
++.bentoSection{background:url("<?php echo(get_template_directory_uri().'/img/mb3.webp'); ?>") no-repeat center center;background-size:cover;background-attachment:fixed;overflow:hidden;position:relative;min-height:100vh;height:auto;padding:60px 0}
++.bentoSection::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(135deg,rgba(10,14,26,.75) 0%,rgba(10,14,26,.85) 100%);z-index:0}
++.bentoSection::after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(circle at 20% 30%,rgba(206,17,38,.15) 0%,transparent 60%),radial-gradient(circle at 80% 70%,rgba(11,61,145,.15) 0%,transparent 60%);z-index:1}
++.bentoContainer{min-height:100vh;position:relative;z-index:2;padding:60px 80px}
++.bentoSidebar{position:relative;z-index:10}
++.bento-info-box{background:transparent;backdrop-filter:none;border:none;border-radius:32px;padding:50px 40px;margin-bottom:60px;animation:slideInLeft 1s ease-out}
++@keyframes slideInLeft{0%{opacity:0;transform:translateX(-40px)}100%{opacity:1;transform:translateX(0)}}
++.bento-badge{display:inline-block;font-family:'Inter',sans-serif;font-size:.7rem;font-weight:700;color:#CE1126;background:rgba(206,17,38,.12);border:1px solid rgba(206,17,38,.3);padding:8px 18px;border-radius:20px;margin-bottom:1.5rem;letter-spacing:2px;text-transform:uppercase;animation:pulse 3s ease-in-out infinite}
++@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(206,17,38,.4)}50%{box-shadow:0 0 0 8px rgba(206,17,38,0)}}
++.bento-title{font-family:'Sora',sans-serif;font-size:clamp(3rem,6vw,5rem);font-weight:900;letter-spacing:-.05em;line-height:.95;margin:0;display:flex;flex-direction:column;gap:.1rem}
++.title-main{color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.5)}
++.title-accent{background:linear-gradient(135deg,#CE1126 0%,#FF6B8A 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 2px 10px rgba(206,17,38,.4))}
++.bento-line{width:100px;height:5px;background:linear-gradient(90deg,#CE1126 0%,#FF6B8A 100%);margin:1.5rem 0;border-radius:3px;box-shadow:0 2px 15px rgba(206,17,38,.5);animation:expand 1.5s ease-out}
++@keyframes expand{0%{width:0;opacity:0}100%{width:100px;opacity:1}}
++.bento-subtitle{font-family:'Inter',sans-serif;font-size:1.05rem;font-weight:500;color:rgba(255,255,255,.7);margin:0 0 2rem 0;letter-spacing:.5px}
++.bento-nav{display:flex;flex-direction:column;gap:.8rem}
++.bento-link{display:flex;align-items:center;gap:1rem;color:rgba(255,255,255,.95)!important;text-decoration:none;font-family:'Inter',sans-serif;font-size:1rem;font-weight:600;padding:1rem 1.3rem;border-radius:18px;background:transparent;border:1px solid rgba(255,255,255,.2);transition:all .3s cubic-bezier(.4,0,.2,1)}
++.bento-link:hover{background:rgba(255,255,255,.1);border-color:rgba(206,17,38,.6);transform:translateX(8px);box-shadow:0 8px 25px rgba(206,17,38,.3);text-decoration:none;color:#fff!important}
++.bento-link svg{color:#CE1126;transition:transform .3s ease}
++.bento-link:hover svg{transform:scale(1.15) rotate(-5deg)}
++.bento-grid{width:100%;max-width:850px;animation:fadeIn 1s ease-out}
++@keyframes fadeIn{0%{opacity:0;transform:translateY(30px)}100%{opacity:1;transform:translateY(0)}}
++.bento-top{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-bottom:16px;height:520px}
++.bento-featured{grid-row:1/3;min-height:100%}
++.bento-sidebar-col{display:flex;flex-direction:column;gap:16px;height:100%}
++.bento-bottom{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;height:240px}
++.bento-card{position:relative;border-radius:24px;overflow:hidden;cursor:pointer;transition:all .4s cubic-bezier(.4,0,.2,1);border:1px solid rgba(255,255,255,.1);min-height:200px}
++.bento-card:hover{transform:translateY(-8px) scale(1.02);border-color:rgba(206,17,38,.5);box-shadow:0 25px 60px rgba(0,0,0,.6),0 0 0 1px rgba(206,17,38,.3),inset 0 0 0 1px rgba(255,255,255,.1);z-index:10}
++.bento-card-bg{position:absolute;top:0;left:0;right:0;bottom:0;background-size:cover;background-position:center;transition:transform .6s cubic-bezier(.4,0,.2,1)}
++.bento-card:hover .bento-card-bg{transform:scale(1.08)}
++.bento-card-overlay{position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(to top,rgba(10,14,26,.95) 0%,rgba(10,14,26,.65) 40%,rgba(10,14,26,.3) 70%,transparent 100%);z-index:1;transition:background .4s ease}
++.bento-card:hover .bento-card-overlay{background:linear-gradient(to top,rgba(10,14,26,.98) 0%,rgba(10,14,26,.75) 45%,rgba(10,14,26,.4) 75%,rgba(10,14,26,.1) 100%)}
++.bento-card-content{position:absolute;bottom:30px;left:0;right:0;padding:0 32px;color:#fff;z-index:2;transition:transform .4s ease}
++.bento-card:hover .bento-card-content{transform:translateY(-5px)}
++.bento-sidebar-item .bento-card-content{padding:0 20px;bottom:20px}
++.bento-bottom-item .bento-card-content{padding:0 24px;bottom:25px}
++.bento-card-title{font-family:'Sora',sans-serif;font-size:1.85rem;font-weight:700;margin:0 0 12px 0;line-height:1.2;color:#fff!important;letter-spacing:-.02em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 4px 16px rgba(0,0,0,.8);transition:all .3s ease}
++.bento-card:hover .bento-card-title{color:#FF6B8A!important;text-shadow:0 4px 20px rgba(206,17,38,.6)}
++.bento-sidebar-item .bento-card-title{font-size:1.15rem;margin-bottom:8px}
++.bento-bottom-item .bento-card-title{font-size:1.25rem;margin-bottom:10px}
++.bento-card-desc{font-family:'Inter',sans-serif;font-size:.95rem;margin:0 0 16px 0;line-height:1.6;color:rgba(255,255,255,.8);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:400;transition:color .3s ease}
++.bento-card:hover .bento-card-desc{color:rgba(255,255,255,.95)}
++.bento-sidebar-item .bento-card-desc,.bento-bottom-item .bento-card-desc{font-size:.85rem;margin-bottom:12px}
++.bento-card-arrow{display:inline-flex;align-items:center;justify-content:center;width:45px;height:45px;background:rgba(206,17,38,.9);border-radius:50%;font-size:1.3rem;color:#fff;opacity:0;transform:scale(.8);transition:all .4s cubic-bezier(.4,0,.2,1);box-shadow:0 8px 20px rgba(206,17,38,.4)}
++.bento-card:hover .bento-card-arrow{opacity:1;transform:scale(1)}
++.bento-card:hover .bento-card-arrow:hover{background:#CE1126;transform:scale(1.1);box-shadow:0 12px 30px rgba(206,17,38,.6)}
++.bento-sidebar-item .bento-card-arrow,.bento-bottom-item .bento-card-arrow{width:38px;height:38px;font-size:1.1rem}
++.bento-featured{animation:reveal 1s ease-out .3s both;height:100%}
++.bento-sidebar-item{flex:1;animation:reveal 1s ease-out both;min-height:250px}
++.bento-sidebar-item:nth-child(1){animation-delay:.4s}
++.bento-sidebar-item:nth-child(2){animation-delay:.5s}
++.bento-bottom-item{animation:reveal 1s ease-out both;height:100%}
++.bento-bottom-item:nth-child(1){animation-delay:.6s}
++.bento-bottom-item:nth-child(2){animation-delay:.7s}
++.bento-bottom-item:nth-child(3){animation-delay:.8s}
++.bento-bottom-item:nth-child(4){animation-delay:.9s}
++@keyframes reveal{0%{opacity:0;transform:translateY(30px) scale(.96);filter:blur(8px)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
++.modern-mobile-hero{display:flex;flex-direction:column;min-height:auto;background:#0a0e1a}
++.mobile-hero-wrapper{flex:1;position:relative;overflow:hidden;min-height:calc(100vh - 85px)}
++#mobileCarousel{height:100%}
++#mobileCarousel .carousel-inner{height:100%}
++.carousel-fade .carousel-item{opacity:0;transition:opacity 1.5s ease-in-out}
++.carousel-fade .carousel-item.active{opacity:1}
++.mobile-hero-slide{position:relative;height:calc(100vh - 85px);max-height:calc(100vh - 85px);display:flex;align-items:flex-end;overflow:hidden;padding-bottom:110px}
++.mobile-hero-bg{position:absolute;top:0;left:0;right:0;bottom:0;background-size:cover;background-position:center;z-index:1;animation:zoomSlow 15s ease-in-out infinite alternate}
++@keyframes zoomSlow{0%{transform:scale(1)}100%{transform:scale(1.08)}}
++.mobile-hero-gradient{position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(10,14,26,0) 0%,rgba(10,14,26,0.2) 30%,rgba(10,14,26,0.8) 60%,rgba(10,14,26,0.95) 85%,rgba(10,14,26,1) 100%);z-index:2}
++.mobile-hero-content{position:relative;z-index:3;padding:0 24px;width:100%;max-width:600px}
++.mobile-hero-title{font-family:'Sora',-apple-system,sans-serif;font-size:1.85rem;font-weight:800;line-height:1.2;color:#fff;margin:0 0 12px 0;text-shadow:0 4px 20px rgba(0,0,0,0.8);letter-spacing:-0.02em}
++.mobile-hero-meta{margin-bottom:20px}
++.mobile-meta-pill{display:inline-flex;align-items:center;gap:6px;font-family:'Inter',-apple-system,sans-serif;font-size:0.88rem;color:rgba(255,255,255,0.95);background:rgba(255,255,255,0.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:7px 16px;border-radius:20px;border:1px solid rgba(255,255,255,0.18);font-weight:500}
++.mobile-hero-cta{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(135deg,#CE1126 0%,#FF4757 100%);color:#fff;padding:14px 28px;border-radius:28px;font-family:'Inter',-apple-system,sans-serif;font-size:0.95rem;font-weight:700;text-decoration:none;box-shadow:0 8px 24px rgba(206,17,38,0.45);transition:all 0.3s cubic-bezier(0.4,0,0.2,1)}
++.mobile-hero-cta:active{transform:scale(0.96);box-shadow:0 4px 16px rgba(206,17,38,0.5)}
++.mobile-hero-cta svg{transition:transform 0.3s ease}
++.mobile-hero-cta:active svg{transform:translateX(2px)}
++.mobile-bottom-nav{display:grid;grid-template-columns:repeat(4,1fr);background:rgba(10,14,26,0.98);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid rgba(255,255,255,0.08);box-shadow:0 -4px 20px rgba(0,0,0,0.4);position:sticky;bottom:0;left:0;right:0;z-index:100}
++.mobile-nav-link{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:11px 8px;text-decoration:none;position:relative;transition:all 0.2s ease}
++.mobile-nav-link::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:0;height:3px;background:linear-gradient(90deg,#CE1126,#FF4757);border-radius:0 0 3px 3px;transition:width 0.25s ease}
++.mobile-nav-link:active::before{width:55%}
++.mobile-nav-icon-wrap{width:46px;height:46px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,0.65);margin-bottom:3px;transition:all 0.2s ease}
++.mobile-nav-link:active .mobile-nav-icon-wrap{color:#CE1126;transform:scale(1.08)}
++.mobile-nav-text{font-family:'Inter',-apple-system,sans-serif;font-size:0.72rem;font-weight:600;color:rgba(255,255,255,0.7);transition:color 0.2s ease}
++.mobile-nav-link:active .mobile-nav-text{color:#fff}
++@media(max-width:1400px){.bento-grid{max-width:750px}.bento-top{height:480px}.bento-bottom{height:220px}}
++@media(max-width:1200px){.bentoContainer{padding:40px 50px}.bento-grid{max-width:650px}.bento-top{height:440px;gap:14px}.bento-bottom{height:200px;gap:14px;grid-template-columns:repeat(2,1fr)}.bento-sidebar-col{gap:14px}}
++@media(max-width:992px){.bento-top{grid-template-columns:1fr;min-height:auto}.bento-featured{min-height:400px}.bento-sidebar-col{flex-direction:row;min-height:220px}.bento-bottom{grid-template-columns:1fr;min-height:auto}.bento-bottom-item{min-height:220px}}
++@media(max-width:768px){.bentoContainer{padding:30px 20px}.bento-featured{min-height:350px}.bento-sidebar-col{min-height:200px}.bento-bottom-item{min-height:200px}.mobile-hero-slide{height:calc(100vh - 85px);max-height:calc(100vh - 85px)}}
++@media(max-width:576px){.mobile-hero-title{font-size:1.65rem}.mobile-hero-content{padding:20px 20px 25px}.mobile-hero-cta{padding:12px 24px;font-size:0.9rem}}
++@media(max-width:380px){.mobile-hero-title{font-size:1.5rem}.mobile-hero-content{padding:18px 18px 22px}.mobile-hero-cta{padding:11px 22px;font-size:0.88rem}.mobile-nav-icon-wrap{width:42px;height:42px}.mobile-nav-text{font-size:0.68rem}}
++@media(min-height:800px){.mobile-hero-slide{height:calc(100vh - 85px);max-height:calc(100vh - 85px)}}
++@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
++.carousel-control-prev,.carousel-control-next,.carousel-control-prev-icon,.carousel-control-next-icon,button[data-slide="prev"],button[data-slide="next"],a[data-slide="prev"],a[data-slide="next"],.carousel-indicators{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:0!important;height:0!important;position:absolute!important;left:-9999px!important}
++</style>
++
++<script>
++jQuery(function($){
++	// Modern smooth scroll with easing
++	$('.smoothscroll, a[href^="#"]').on('click', function(e){
++		var target = $(this.getAttribute('href'));
++		if(target.length){
++			e.preventDefault();
++			var offset = 0;
++			// Add offset for fixed headers if needed
++			if($('.mobile-bottom-nav').is(':visible')){
++				offset = 85; // Mobile bottom nav height
++			}
++			$('html, body').stop().animate({
++				scrollTop: target.offset().top - offset
++			}, 800, 'swing'); // 800ms with swing easing
++		}
++	});
++});
++</script>
++
++<?php wp_reset_postdata(); ?>
+diff -ruN '--exclude=*.webp' '--exclude=*.png' oldtheme/akseki-apt-improvement/template-parts/sidebar-breadcrumb.php fix/akseki-apt-improvement/template-parts/sidebar-breadcrumb.php
+--- oldtheme/akseki-apt-improvement/template-parts/sidebar-breadcrumb.php	2024-06-26 11:17:02.000000000 +0000
++++ fix/akseki-apt-improvement/template-parts/sidebar-breadcrumb.php	2026-12-11 10:49:02.910283857 +0000
+@@ -1,95 +1,95 @@
+-        <?php
+-		//start breadcrumb		
+-		echo('<div class="akseki_breadcrumb mb-4">');
+-		$bc_separator = "";
+-		//breadcrumb immidiate category
+-		$categories = get_the_category();
+-		//get children of ministerial category
+-		$min_child=get_categories(
+-			array( 'parent' => 43 )
+-		);
+-		$the_curcat = $args['the_curcat'];
+-		$the_curcat_obj = get_category($the_curcat);
+-		$idSummitObj = get_category_by_slug('summit-level-statements'); 
+-		$Summitid = $idSummitObj->term_id;
+-		$idObj = get_category_by_slug('cpr-level'); 
+-		$cprid = $idObj->term_id;
+-		$ottcat = akseki_get_ott_categories();
+-		
+-		//current category's ancestors
+-		$curcat_anc = get_ancestors($the_curcat,'category');
+-		$curcat_anc_rev = array_reverse($curcat_anc);
+-		
+-		//if arcitcle is not SUMMIT or MINISTERIAL or CPR or SOM, do not display breadcrumb
+-		//if(in_array(43, $curcat_anc) or $the_curcat == $Summitid or $the_curcat == $cprid or in_array(280, $curcat_anc) or in_array(295, $curcat_anc)){
+-		
+-		//if not CPR+3
+-		if($the_curcat !== 275 and !in_array($the_curcat_obj->slug,$ottcat)){
+-			//display breadcrumb
+-    		foreach($curcat_anc_rev as $index=>$cca){
+-    			//don't display dropdown for first category
+-    			//unless for CPR, display Other categ
+-    			if($index == 0 and $the_curcat === $cprid){
+-					//echo('<span class="btn btn-secondary ab-item first-item">'.get_cat_name($cca).':</span>'.$bc_separator);
+-				}else if($index == 0){
+-    				//do nothing
+-    			}else{
+-    				echo('<div class="d-inline-block">');
+-    				echo('<a class="ab-item btn btn-secondary mb-1 py-1 px-2 mr-1 text-left" href="'.get_category_link($cca).'" role="button" type="button" id="dropdownMenuLink'.$cca.'"><small>'.get_cat_name($cca).'</small></a>'.$bc_separator);
+-    				/*echo('<div class="dropdown-menu" aria-labelledby="dropdownMenuLink'.$cca.'">');
+-    				//get their siblings
+-    				$child = get_category($cca);
+-    				//from your child category, grab parent ID
+-    				$parent_id = $child->parent;
+-    				
+-    				//iterate children of parent to get siblings, exclude the one already mentioned
+-    				$siblings=get_categories(
+-    					array( 'parent' => $parent_id )
+-    				);
+-    				foreach($siblings as $i=>$sibp){
+-    					if($sibp->term_id !== $cca && $parent_id !== 0){
+-    						echo('<a class="dropdown-item" href="'.get_category_link($sibp->term_id).'">'.$sibp->name.'</a>');
+-    					}else{
+-    						echo('<a class="dropdown-item bg-secondary" href="'.get_category_link($sibp->term_id).'">'.$sibp->name.'</a>');
+-    					}
+-    					
+-    				}
+-    				echo ('</div>');*/
+-    				echo ('</div>');
+-    			}
+-    		}
+-			//display the theme/topic
+-			//don't display in other tracks and summit
+-			if($the_curcat !== 41 and !in_array($the_curcat_obj->slug,$ottcat)){
+-				$the_theme_id = akseki_get_theme_from_id($the_curcat,"category");
+-				$the_theme_obj = get_post($the_theme_id);//print_r($the_theme_obj);
+-				echo('<div class="dropdown d-inline-block">');
+-				echo('<a class="ab-item btn btn-secondary mb-1 py-1 px-2 mr-1 text-left" href="'.get_permalink($the_theme_id).'" role="button" type="button" id="dropdownMenuLinkeded"><small>'.$the_theme_obj->post_title.'</small></a>'.$bc_separator);
+-				echo('</div>');
+-			}
+-		}
+-    		//breadcrumb current category
+-    		echo('<div class="dropdown d-inline-block">');
+-    		echo('<a title="'.strip_tags(category_description($the_curcat)).'" class="ab-item btn btn-secondary mb-1 px-2 py-1" href="'.get_category_link($the_curcat).'" role="button" type="button" id="dropdownMenuLink'.$the_curcat.'"><small>'.get_cat_name($the_curcat).'</small></a>'.$bc_separator);
+-    		/*echo('<div class="dropdown-menu" aria-labelledby="dropdownMenuLink'.$the_curcat.'">');
+-    		//get the parent
+-    		$anc0_children=get_categories(
+-    			array( 'parent' => $curcat_anc[0] )
+-    		);
+-    		$anc0_pluck = wp_list_pluck($anc0_children, 'name', 'term_id');
+-    		foreach($anc0_pluck as $i=>$ancp){
+-    			if($ancp !== get_cat_name($the_curcat)){
+-    				echo('<a class="dropdown-item" href="'.get_category_link($i).'">'.$ancp.'</a>');
+-    			}else{
+-    				echo('<a class="dropdown-item bg-secondary" href="'.get_category_link($i).'">'.$ancp.'</a>');
+-    			}
+-    		}
+-    		
+-    		echo('</div>');*/
+-    		echo('</div>');
+-    		//breadcrumb last item
+-    		//echo('<span class="btn btn-secondary ab-item last-item">'.akseki_get_shortname(get_the_title(get_the_ID()),get_the_ID()).'</span>');
+-    		
+-    		echo('</div>');
+-		//}
++        <?php
++		//start breadcrumb		
++		echo('<div class="akseki_breadcrumb mb-4">');
++		$bc_separator = "";
++		//breadcrumb immidiate category
++		$categories = get_the_category();
++		//get children of ministerial category
++		$min_child=get_categories(
++			array( 'parent' => 43 )
++		);
++		$the_curcat = $args['the_curcat'];
++		$the_curcat_obj = get_category($the_curcat);
++		$idSummitObj = get_category_by_slug('summit-level-statements'); 
++		$Summitid = $idSummitObj ? $idSummitObj->term_id : null;
++		$idObj = get_category_by_slug('cpr-level'); 
++		$cprid = $idObj ? $idObj->term_id : null;
++		$ottcat = akseki_get_ott_categories();
++		
++		//current category's ancestors
++		$curcat_anc = get_ancestors($the_curcat,'category');
++		$curcat_anc_rev = array_reverse($curcat_anc);
++		
++		//if arcitcle is not SUMMIT or MINISTERIAL or CPR or SOM, do not display breadcrumb
++		//if(in_array(43, $curcat_anc) or $the_curcat == $Summitid or $the_curcat == $cprid or in_array(280, $curcat_anc) or in_array(295, $curcat_anc)){
++		
++		//if not CPR+3
++		if($the_curcat !== 275 and !in_array($the_curcat_obj->slug,$ottcat)){
++			//display breadcrumb
++    		foreach($curcat_anc_rev as $index=>$cca){
++    			//don't display dropdown for first category
++    			//unless for CPR, display Other categ
++    			if($index == 0 and $the_curcat === $cprid){
++					//echo('<span class="btn btn-secondary ab-item first-item">'.get_cat_name($cca).':</span>'.$bc_separator);
++				}else if($index == 0){
++    				//do nothing
++    			}else{
++    				echo('<div class="d-inline-block">');
++    				echo('<a class="ab-item btn btn-secondary mb-1 py-1 px-2 mr-1 text-left" href="'.get_category_link($cca).'" role="button" type="button" id="dropdownMenuLink'.$cca.'"><small>'.get_cat_name($cca).'</small></a>'.$bc_separator);
++    				/*echo('<div class="dropdown-menu" aria-labelledby="dropdownMenuLink'.$cca.'">');
++    				//get their siblings
++    				$child = get_category($cca);
++    				//from your child category, grab parent ID
++    				$parent_id = $child->parent;
++    				
++    				//iterate children of parent to get siblings, exclude the one already mentioned
++    				$siblings=get_categories(
++    					array( 'parent' => $parent_id )
++    				);
++    				foreach($siblings as $i=>$sibp){
++    					if($sibp->term_id !== $cca && $parent_id !== 0){
++    						echo('<a class="dropdown-item" href="'.get_category_link($sibp->term_id).'">'.$sibp->name.'</a>');
++    					}else{
++    						echo('<a class="dropdown-item bg-secondary" href="'.get_category_link($sibp->term_id).'">'.$sibp->name.'</a>');
++    					}
++    					
++    				}
++    				echo ('</div>');*/
++    				echo ('</div>');
++    			}
++    		}
++			//display the theme/topic
++			//don't display in other tracks and summit
++			if($the_curcat !== 41 and !in_array($the_curcat_obj->slug,$ottcat)){
++				$the_theme_id = akseki_get_theme_from_id($the_curcat,"category");
++				$the_theme_obj = get_post($the_theme_id);//print_r($the_theme_obj);
++				echo('<div class="dropdown d-inline-block">');
++				echo('<a class="ab-item btn btn-secondary mb-1 py-1 px-2 mr-1 text-left" href="'.get_permalink($the_theme_id).'" role="button" type="button" id="dropdownMenuLinkeded"><small>'.$the_theme_obj->post_title.'</small></a>'.$bc_separator);
++				echo('</div>');
++			}
++		}
++    		//breadcrumb current category
++    		echo('<div class="dropdown d-inline-block">');
++    		echo('<a title="'.strip_tags(category_description($the_curcat)).'" class="ab-item btn btn-secondary mb-1 px-2 py-1" href="'.get_category_link($the_curcat).'" role="button" type="button" id="dropdownMenuLink'.$the_curcat.'"><small>'.get_cat_name($the_curcat).'</small></a>'.$bc_separator);
++    		/*echo('<div class="dropdown-menu" aria-labelledby="dropdownMenuLink'.$the_curcat.'">');
++    		//get the parent
++    		$anc0_children=get_categories(
++    			array( 'parent' => $curcat_anc[0] )
++    		);
++    		$anc0_pluck = wp_list_pluck($anc0_children, 'name', 'term_id');
++    		foreach($anc0_pluck as $i=>$ancp){
++    			if($ancp !== get_cat_name($the_curcat)){
++    				echo('<a class="dropdown-item" href="'.get_category_link($i).'">'.$ancp.'</a>');
++    			}else{
++    				echo('<a class="dropdown-item bg-secondary" href="'.get_category_link($i).'">'.$ancp.'</a>');
++    			}
++    		}
++    		
++    		echo('</div>');*/
++    		echo('</div>');
++    		//breadcrumb last item
++    		//echo('<span class="btn btn-secondary ab-item last-item">'.akseki_get_shortname(get_the_title(get_the_ID()),get_the_ID()).'</span>');
++    		
++    		echo('</div>');
++		//}
+ 		?> 
+\ No newline at end of file

@@ -1,0 +1,16 @@
+# Old theme (akseki-apt-improvement) fixes, 11 Dec 2026
+
+The old theme is kept for the supervisor's request to show the older UI until the end of 2026.
+`old-theme-fixes.patch` is the text diff against the folder the site ran until 20 Nov
+(images left out). The theme itself is not stored in this repository.
+
+- Header logo: the ASEAN emblem is now the updated 11-stalk artwork from apt-v2 (`img/asean/`),
+  returned by `load_logo_svg()` as an `<img id="logo">` so `style.css` and `akseki.js` still resize it.
+- Removed the unused `img/mbold.png` and `img/mboldd.png` (48 MB).
+- PHP 8 warnings fixed at the source: `front-topnew4.php` line 30 (nested lists in `array_intersect`),
+  `akseki_get_level_from_id()` (empty category list), `get_category()` returning a WP_Error in the news
+  templates (new helper `akseki_category_or_blank()`), `detail.php` and `sidebar-breadcrumb.php`
+  (category not found). Empty "Level:" / "Pillar:" rows are no longer printed for posts with no level.
+- WordPress 6.7 notice fixed: `register_nav_menus()` now runs on `after_setup_theme`.
+- `akseki.js` no longer throws when the menu or logo element is missing.
+- Not fixed, hidden by the `apt-quiet-old-theme` plugin if they appear: anything this test did not reach.
