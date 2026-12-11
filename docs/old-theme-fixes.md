@@ -20,3 +20,7 @@ Added 11 Dec 2026 (v1.1 of the patch plugin):
 - Years of Cooperation: counted from 1 December 1997 with an exact date difference, so it turns 29 on 1 December 2026
   (the old formula counted from 15 December with a 365.2425-day year and showed 28 until 2 Dec 2027 minus a day). The
   Summit Level Activities card in `front-about_bento.php` still prints the same `$years` value, as before (the 29th APT Summit was held in November 2026).
+
+Added 11 Dec 2026 (v1.2 of the patch plugin):
+- `img/mb3.webp`, the home-page hero background, replaced with the photo of the 29th ASEAN Plus Three Summit
+  (the previous one was the 28th Summit, Kuala Lumpur). Same file name and size class, so no template change.

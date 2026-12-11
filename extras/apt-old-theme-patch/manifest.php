@@ -8,6 +8,7 @@ return array(
 	'functions.php' => array( '517564bc86bb599cd575d4c49665fc680c59cb9bba85e9c439b2393e558e9630', '7b8aa1ba586be19a3082c220c0783c4c01ffce194f798fd784643bc532dd76e3' ),
 	'img/asean/asean-emblem-128.webp' => array( null, '098e98c572dc0adda8cff8e1d254200b2275ded896242f3e5aa4bb649080edc8' ),
 	'img/asean/asean-emblem-256.webp' => array( null, 'dc19189c6a86bf0a6b4d374ff96a5d3998af686de0d39a536edeab7eee419e5e' ),
+	'img/mb3.webp' => array( '7e371b400f7ff687bda1927dddb5d88c495d9d68ddd310c3cb31c3c9623a1ac1', '22b3bcaf17a30b545d7d3f4fc0e7011e89987f30998dfc028c39db138fa6380b' ),
 	'page-news-2.php' => array( '9799e57278c5062afa6216ab3a4c48569bc1a7e09759dbb123c629b52141ca3f', 'e0a18a31753164853044e2ed7d7f78d2c7282167acbaa6b761caefc9e3013354' ),
 	'template-parts/detail.php' => array( '5abf0016409314c4f73601ab9fc38ff0bcef5f182f55fc39e59d9b7660832e54', '9d27ad22e985cd3cdc6122c684b2501f7570b086f90a6f8e5866c807bd127a8b' ),
 	'template-parts/front-about.php' => array( '9d489114ee85b09a1aa4a6553d42dfb3862279e84f82a439dc98ea8d97b7f83e', 'd8a1571e45264944b6322e861563ee761e6945ff18e6323490e8d3696618813f' ),
