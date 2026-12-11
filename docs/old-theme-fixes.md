@@ -24,3 +24,8 @@ Added 11 Dec 2026 (v1.1 of the patch plugin):
 Added 11 Dec 2026 (v1.2 of the patch plugin):
 - `img/mb3.webp`, the home-page hero background, replaced with the photo of the 29th ASEAN Plus Three Summit
   (the previous one was the 28th Summit, Kuala Lumpur). Same file name and size class, so no template change.
+
+Added 11 Dec 2026 (v1.3 of the patch plugin):
+- The hero background address gets `?v=<file time>` (`front-topnew4.php`), so a replaced `mb3.webp` shows at once instead of
+  after the 24 h browser/CDN cache. The plugin manifest now lists earlier patched versions of a file, so a file patched by an
+  older version of the plugin is updated, not skipped.

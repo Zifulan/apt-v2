@@ -175,7 +175,7 @@
 
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@400;500;600;700;800&display=swap');
-.bentoSection{background:url("<?php echo(get_template_directory_uri().'/img/mb3.webp'); ?>") no-repeat center center;background-size:cover;background-attachment:fixed;overflow:hidden;position:relative;min-height:100vh;height:auto;padding:60px 0}
+.bentoSection{background:url("<?php echo(get_template_directory_uri().'/img/mb3.webp?v='.(int) @filemtime( get_template_directory().'/img/mb3.webp' )); ?>") no-repeat center center;background-size:cover;background-attachment:fixed;overflow:hidden;position:relative;min-height:100vh;height:auto;padding:60px 0}
 .bentoSection::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(135deg,rgba(10,14,26,.75) 0%,rgba(10,14,26,.85) 100%);z-index:0}
 .bentoSection::after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(circle at 20% 30%,rgba(206,17,38,.15) 0%,transparent 60%),radial-gradient(circle at 80% 70%,rgba(11,61,145,.15) 0%,transparent 60%);z-index:1}
 .bentoContainer{min-height:100vh;position:relative;z-index:2;padding:60px 80px}

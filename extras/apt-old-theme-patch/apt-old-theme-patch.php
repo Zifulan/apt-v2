@@ -2,7 +2,7 @@
 /**
  * Plugin Name: APT Old Theme Patch
  * Description: Tools, Old theme patch: applies the fixes to the akseki-apt-improvement theme in place (no theme upload), with a backup of every file it changes and a one-click restore.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Author: APT website
  *
  * Safety: it only touches the files listed in manifest.php, in that one theme
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 const APT_OTP_THEME = 'akseki-apt-improvement';
 
-/** The files of the patch: path => array( original sha256 or null, patched sha256 ). */
+/** The files of the patch: path => array( original sha256 or null, patched sha256, earlier patched versions' sha256 list ). */
 function apt_otp_manifest() {
 	return include __DIR__ . '/manifest.php';
 }
@@ -40,7 +40,7 @@ function apt_otp_safe_rel( $rel ) {
 /**
  * State of every file of the patch.
  *
- * @return array path => 'original' | 'new' | 'patched' | 'changed' | 'unwritable'
+ * @return array path => 'original' | 'new' | 'older' | 'patched' | 'changed' | 'unwritable'
  */
 function apt_otp_status() {
 	$dir = apt_otp_theme_dir();
@@ -60,8 +60,9 @@ function apt_otp_status() {
 		$sha = hash_file( 'sha256', $t );
 		if ( $sha === $h[1] ) {
 			$out[ $rel ] = 'patched';
-		} elseif ( null !== $h[0] && $sha === $h[0] ) {
-			$out[ $rel ] = is_writable( $t ) && is_writable( dirname( $t ) ) ? 'original' : 'unwritable';
+		} elseif ( ( null !== $h[0] && $sha === $h[0] ) || ( ! empty( $h[2] ) && in_array( $sha, $h[2], true ) ) ) {
+			$w = is_writable( $t ) && is_writable( dirname( $t ) );
+			$out[ $rel ] = ! $w ? 'unwritable' : ( $sha === $h[0] ? 'original' : 'older' );
 		} else {
 			$out[ $rel ] = 'changed';
 		}
@@ -102,7 +103,7 @@ function apt_otp_apply() {
 			$res[ $rel ] = 'already patched';
 			continue;
 		}
-		if ( ! in_array( $state, array( 'original', 'new' ), true ) ) {
+		if ( ! in_array( $state, array( 'original', 'new', 'older' ), true ) ) {
 			$res[ $rel ] = 'skipped (' . ( 'changed' === $state ? 'this file is not the original version, so it was left alone' : 'the file is not writable' ) . ')';
 			continue;
 		}
@@ -134,7 +135,11 @@ function apt_otp_restore() {
 	$bk  = apt_otp_backup_dir();
 	$res = array();
 	foreach ( apt_otp_manifest() as $rel => $h ) {
-		if ( ! apt_otp_safe_rel( $rel ) || ! file_exists( $dir . $rel ) || hash_file( 'sha256', $dir . $rel ) !== $h[1] ) {
+		if ( ! apt_otp_safe_rel( $rel ) || ! file_exists( $dir . $rel ) ) {
+			continue;
+		}
+		$cur = hash_file( 'sha256', $dir . $rel );
+		if ( $cur !== $h[1] && ! in_array( $cur, isset( $h[2] ) ? $h[2] : array(), true ) ) {
 			continue;
 		}
 		if ( null === $h[0] ) {
@@ -183,6 +188,7 @@ function apt_otp_page() {
 	}
 	$labels = array(
 		'original'   => 'original, ready to patch',
+		'older'      => 'an earlier version of this patch, will be updated',
 		'new'        => 'new file, will be added',
 		'patched'    => 'patched',
 		'changed'    => 'a different version: will be left alone',
