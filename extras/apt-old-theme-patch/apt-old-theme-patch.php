@@ -2,7 +2,7 @@
 /**
  * Plugin Name: APT Old Theme Patch
  * Description: Tools, Old theme patch: applies the fixes to the akseki-apt-improvement theme in place (no theme upload), with a backup of every file it changes and a one-click restore.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: APT website
  *
  * Safety: it only touches the files listed in manifest.php, in that one theme

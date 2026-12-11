@@ -14,3 +14,9 @@ The old theme is kept for the supervisor's request to show the older UI until th
 - WordPress 6.7 notice fixed: `register_nav_menus()` now runs on `after_setup_theme`.
 - `akseki.js` no longer throws when the menu or logo element is missing.
 - Not fixed, hidden by the `apt-quiet-old-theme` plugin if they appear: anything this test did not reach.
+
+Added 11 Dec 2026 (v1.1 of the patch plugin):
+- `sidebar-mechanisms.php`: a topic slug with no category no longer reads a property of false (line 35), and `$ott_echo` is initialised (line 207).
+- Years of Cooperation: counted from 1 December 1997 with an exact date difference, so it turns 29 on 1 December 2026
+  (the old formula counted from 15 December with a 365.2425-day year and showed 28 until 2 Dec 2027 minus a day). The
+  Summit Level Activities card in `front-about_bento.php` still prints the same `$years` value, as before (the 29th APT Summit was held in November 2026).

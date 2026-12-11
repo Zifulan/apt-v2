@@ -10,9 +10,13 @@ return array(
 	'img/asean/asean-emblem-256.webp' => array( null, 'dc19189c6a86bf0a6b4d374ff96a5d3998af686de0d39a536edeab7eee419e5e' ),
 	'page-news-2.php' => array( '9799e57278c5062afa6216ab3a4c48569bc1a7e09759dbb123c629b52141ca3f', 'e0a18a31753164853044e2ed7d7f78d2c7282167acbaa6b761caefc9e3013354' ),
 	'template-parts/detail.php' => array( '5abf0016409314c4f73601ab9fc38ff0bcef5f182f55fc39e59d9b7660832e54', '9d27ad22e985cd3cdc6122c684b2501f7570b086f90a6f8e5866c807bd127a8b' ),
+	'template-parts/front-about.php' => array( '9d489114ee85b09a1aa4a6553d42dfb3862279e84f82a439dc98ea8d97b7f83e', 'd8a1571e45264944b6322e861563ee761e6945ff18e6323490e8d3696618813f' ),
+	'template-parts/front-about_bento.php' => array( 'de178af42ec2cc853d5ae012ba38870e15df52d0ed8a56994a873192616d0453', '49268e1bf0c5a811ccdc2d6df2abdf1be5582994f91011128467f6101326bd3d' ),
 	'template-parts/front-news.php' => array( '93c006535b0c496e53dc902c389a841c77639a06d35e4d6f170630218cdad84f', '016c90a84108a438aaa6a63f469ece305219cc127516031069ba88a8ac87aa31' ),
 	'template-parts/front-news2.php' => array( '8161902d575aea5db26af869331e96127cfefe3663e6628c2c0f2a138ac89c64', 'e896e4ab89a92a5b851b09d03493f43ad5739c1010c7f8c3e260a5fcdcca4025' ),
 	'template-parts/front-news_bento.php' => array( '1d1fad6eab803e9d7c277bf2c26c6c29b28ceeaec6bcb89186d8e473a7d3c99b', 'cb11fb8015164f9ed4bbb4af6418f192c824a9168466d93eabbb27707dbf689c' ),
+	'template-parts/front-resources.php' => array( '90cab0f069cdda3386046a9945d0a77723aad5ac48d452869ff5586c8fe3745c', '3d9c44595f7780c4b71747a5f6b8683ac95053497c885ca7fa0172ca18258c6c' ),
 	'template-parts/front-topnew4.php' => array( '64de138a7debe8baa455b7246d5ab5dbad51b72c225a652606681ab5c3fd8569', '4cacc93ceb1da29e4a7ec4722ebf92ff0b1b004fc7bf49ed999a7ac7d73ca678' ),
 	'template-parts/sidebar-breadcrumb.php' => array( '3294311c893013020ce5a044a4244999459721aff31016e536298d7e6ce6202e', '5fcae46ff0502557c8116d9e238ece74309eb68a595b646dfa40deb8e8ab8902' ),
+	'template-parts/sidebar-mechanisms.php' => array( '0af17b0ccabccbd750d9a7f3a6c00094885b9d736733be9f78b9168d08ab7af0', 'a748cdedc52ae6dfff0e8ed81887e1e6ab279583d984ccbd99177fda0cbae093' ),
 );
