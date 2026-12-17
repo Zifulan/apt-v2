@@ -46,6 +46,7 @@ $_REQUEST['_wpnonce'] = wp_create_nonce('apt_ag_create'); $died=''; try { do_act
 ok( strpos($died,'DIED:403')===0, 'subscriber refused ('.$died.')' );
 // no stray public output: the page function escapes titles
 wp_set_current_user(1); ob_start(); apt_ag_page(); $html = ob_get_clean(); ok( strpos($html,'<script')===false && strpos($html,'<h1>Agenda 2027</h1>')!==false && strpos($html,'Pending Review')!==false, 'admin page renders' );
+foreach (array(114,115,121,167) as $n) { $q=get_posts(array('post_type'=>'post','post_status'=>'any','meta_key'=>APT_AG_META,'meta_value'=>'2027-cal-'.$n))[0]; ok( has_tag('SC_year',$q->ID) && !has_tag('SC_month',$q->ID), "TBC entry #$n uses SC_year" ); }
 // short-name tags where the title has no ordinal
 foreach (array(58=>'SM_SOMY+3',84=>'SM_APT FMM',158=>'SM_APT Summit',167=>'SM_AFCDM+3') as $n=>$sm) { $q=get_posts(array('post_type'=>'post','post_status'=>'any','meta_key'=>APT_AG_META,'meta_value'=>'2027-cal-'.$n))[0]; ok( has_tag($sm,$q->ID), "short-name tag $sm on #$n" ); }
 foreach (array(21,46,114,115,121,150) as $n) { $q=get_posts(array('post_type'=>'post','post_status'=>'any','meta_key'=>APT_AG_META,'meta_value'=>'2027-cal-'.$n))[0]; $tg=wp_list_pluck(get_the_tags($q->ID)?:array(),'name'); ok( !array_filter($tg,fn($x)=>strpos($x,'SM_')===0), "no SM_ tag on the numbered meeting #$n" ); }

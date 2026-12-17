@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 const APT_AG_META = '_apt_agenda_seed';
 
 /**
- * The meetings. 'tag' is the site's own date tag: '' = exact date, SC_month = month only, SC_year = year only.
+ * The meetings. 'tag' is the site's own date tag: '' = exact date, SC_month = month only (the month is firm, the day is not), SC_year = year only (used for TBC).
  * 'sm' is the site's own short-name tag (SM_...), used where the title has no ordinal number so the Agenda would otherwise cut it to three words.
  * 'cat' is the slug of the category that already exists for that meeting body. 'loc' is a place name the theme can turn
  * into a flag; it is left empty where the calendar gives only "ROK" or "TBC" (the theme needs a city for Korea).
@@ -27,9 +27,9 @@ function apt_ag_rows() {
 		array( 'n' => 58,  'title' => 'ASEAN Plus Three Senior Officials Meeting on Youth (SOMY+3)', 'cat' => 'somy3', 'date' => '2027-05-31', 'tag' => '', 'loc' => 'Singapore', 'when' => '31 May – 3 June 2027', 'venue' => 'Singapore', 'sm' => 'SM_SOMY+3', 'pillar' => 'ASCC' ),
 		array( 'n' => 65,  'title' => 'ASEAN Plus Three Senior Officials’ Meeting (APT SOM)', 'cat' => 'apt-som', 'date' => '2027-06-16', 'tag' => '', 'loc' => 'Singapore', 'when' => '16 – 17 June 2027 (together with the ASEAN SOM, EAS SOM and ARF SOM)', 'venue' => 'Singapore', 'sm' => '', 'pillar' => 'APSC' ),
 		array( 'n' => 84,  'title' => 'ASEAN Plus Three Foreign Ministers’ Meeting', 'cat' => 'apt-foreign-ministers-meeting', 'date' => '2027-07-01', 'tag' => 'SC_month', 'loc' => 'Singapore', 'when' => 'Within the 60th ASEAN Foreign Ministers’ Meeting, 19 – 23 July 2027 (the day is not given)', 'venue' => 'Singapore', 'sm' => 'SM_APT FMM', 'pillar' => 'APSC' ),
-		array( 'n' => 114, 'title' => '17<sup>th</sup> ASEAN Plus Three Senior Officials’ Meeting on Education (SOM-ED+3)', 'cat' => 'som-ed3', 'date' => '2027-08-01', 'tag' => 'SC_month', 'loc' => 'Singapore', 'when' => 'August 2027 (TBC), virtual', 'venue' => 'Singapore', 'sm' => '', 'pillar' => 'ASCC' ),
-		array( 'n' => 115, 'title' => '25<sup>th</sup> ASEAN Senior Labour Officials Meeting Plus Three (SLOM+3)', 'cat' => 'slom3', 'date' => '2027-08-01', 'tag' => 'SC_month', 'loc' => 'Indonesia', 'when' => 'August 2027 (TBC)', 'venue' => 'Indonesia', 'sm' => '', 'pillar' => 'ASCC' ),
-		array( 'n' => 121, 'title' => '3<sup>rd</sup> ASEAN+3 Task Force Meeting', 'cat' => 'asean3-task-force-meeting', 'date' => '2027-09-01', 'tag' => 'SC_month', 'loc' => '', 'when' => '8 – 9 September 2027 (TBC)', 'venue' => 'ROK', 'sm' => '', 'pillar' => 'AEC' ),
+		array( 'n' => 114, 'title' => '17<sup>th</sup> ASEAN Plus Three Senior Officials’ Meeting on Education (SOM-ED+3)', 'cat' => 'som-ed3', 'date' => '2027-12-31', 'tag' => 'SC_year', 'loc' => 'Singapore', 'when' => 'August 2027 (TBC), virtual', 'venue' => 'Singapore', 'sm' => '', 'pillar' => 'ASCC' ),
+		array( 'n' => 115, 'title' => '25<sup>th</sup> ASEAN Senior Labour Officials Meeting Plus Three (SLOM+3)', 'cat' => 'slom3', 'date' => '2027-12-31', 'tag' => 'SC_year', 'loc' => 'Indonesia', 'when' => 'August 2027 (TBC)', 'venue' => 'Indonesia', 'sm' => '', 'pillar' => 'ASCC' ),
+		array( 'n' => 121, 'title' => '3<sup>rd</sup> ASEAN+3 Task Force Meeting', 'cat' => 'asean3-task-force-meeting', 'date' => '2027-12-31', 'tag' => 'SC_year', 'loc' => '', 'when' => '8 – 9 September 2027 (TBC)', 'venue' => 'ROK', 'sm' => '', 'pillar' => 'AEC' ),
 		array( 'n' => 139, 'title' => 'ASEAN Plus Three Senior Officials’ Meeting (APT SOM)', 'cat' => 'apt-som', 'date' => '2027-10-12', 'tag' => '', 'loc' => 'Singapore', 'when' => '12 – 13 October 2027 (together with the ASEAN SOM and EAS SOM)', 'venue' => 'Singapore', 'sm' => '', 'pillar' => 'APSC' ),
 		array( 'n' => 150, 'title' => '4<sup>th</sup> ASEAN+3 Task Force Meeting', 'cat' => 'asean3-task-force-meeting', 'date' => '2027-10-25', 'tag' => '', 'loc' => 'Singapore', 'when' => '25 – 26 October 2027', 'venue' => 'Singapore', 'sm' => '', 'pillar' => 'AEC' ),
 		array( 'n' => 158, 'title' => 'ASEAN Plus Three Summit', 'cat' => 'summit-level-statements', 'date' => '2027-11-01', 'tag' => 'SC_month', 'loc' => 'Singapore', 'when' => 'Within the 51st ASEAN Summit and Related Summits, 10 – 15 November 2027 (the day is not given)', 'venue' => 'Singapore', 'sm' => 'SM_APT Summit', 'pillar' => 'APSC' ),
@@ -178,7 +178,7 @@ function apt_ag_page() {
 	}
 	$kses = array( 'sup' => array() );
 	echo '<div class="wrap"><h1>Agenda 2027</h1>';
-	echo '<p>These are the ASEAN Plus Three meetings in the ASEAN Notional Calendar 2027 (as of 3 December 2026). The button adds each one as <strong>Pending Review</strong>, the status the Agenda reads, so they show under Upcoming Agenda as soon as they are added. Dates marked TBC are entered as month or year only. To take one off the Agenda, set it back to Draft.</p>';
+	echo '<p>These are the ASEAN Plus Three meetings in the ASEAN Notional Calendar 2027 (as of 3 December 2026). The button adds each one as <strong>Pending Review</strong>, the status the Agenda reads, so they show under Upcoming Agenda as soon as they are added. Dates marked TBC are entered as year only (the SC_year tag). To take one off the Agenda, set it back to Draft.</p>';
 	echo '<table class="widefat striped"><thead><tr><th>Cal. #</th><th>Agenda date</th><th>Agenda text</th><th>Full title</th><th>Category</th><th>Place (flag)</th><th>What happens</th></tr></thead><tbody>';
 	foreach ( $plan as $p ) {
 		$r = $p['row'];
