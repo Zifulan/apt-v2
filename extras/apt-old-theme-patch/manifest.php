@@ -20,4 +20,6 @@ return array(
 	'template-parts/front-topnew4.php' => array( '64de138a7debe8baa455b7246d5ab5dbad51b72c225a652606681ab5c3fd8569', '066665e91f97eae3aa8b0b6aa4f2b7272cd7c0ab9a86f0856b0b59c3118826c9', array('4cacc93ceb1da29e4a7ec4722ebf92ff0b1b004fc7bf49ed999a7ac7d73ca678') ),
 	'template-parts/sidebar-breadcrumb.php' => array( '3294311c893013020ce5a044a4244999459721aff31016e536298d7e6ce6202e', '5fcae46ff0502557c8116d9e238ece74309eb68a595b646dfa40deb8e8ab8902', array() ),
 	'template-parts/sidebar-mechanisms.php' => array( '0af17b0ccabccbd750d9a7f3a6c00094885b9d736733be9f78b9168d08ab7af0', 'a748cdedc52ae6dfff0e8ed81887e1e6ab279583d984ccbd99177fda0cbae093', array() ),
+	'archive.php' => array( 'cfb65ebc64e9fa1a5a7ea8dd0cf02274d859d0300969219ab04151035cee19fb', '9f4f8cec8e812f9d0e7aa6802badc70165ca34e6b75d5696a9846b68a9447036', array() ),
+	'template-parts/page-themes.php' => array( 'f590d7764e745a1a16f949c2452ba871c5553043151f896d547d83b50b075ed4', 'd6470c4323eed54054b2ceeb6c7e06045da43f456138a1e262644918f183d0c2', array() ),
 );

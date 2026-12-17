@@ -29,3 +29,10 @@ Added 11 Dec 2026 (v1.3 of the patch plugin):
 - The hero background address gets `?v=<file time>` (`front-topnew4.php`), so a replaced `mb3.webp` shows at once instead of
   after the 24 h browser/CDN cache. The plugin manifest now lists earlier patched versions of a file, so a file patched by an
   older version of the plugin is updated, not skipped.
+
+Added 17 Dec 2026 (v1.4 of the patch plugin), from a crawl of 86 live URLs (all 200, one expected 404):
+- `template-parts/page-themes.php`: a topic slug that matches no category is skipped (it matched no level before either), and
+  the "upcoming" lookup no longer reads `[0]` of an empty list. These printed "Undefined array key 0" on all 22 Themes pages
+  and "term_id on bool" on Food, Agriculture and Forestry.
+- `archive.php`: `$sidelist` is set to an empty string in the pillar branch, which is what PHP used for it before, so the
+  markup is unchanged. It printed "Undefined variable $sidelist" on pillar category pages.
