@@ -2,7 +2,7 @@
 /**
  * Plugin Name: APT Private Preview
  * Description: Shows another installed theme (for example apt-v2) only to people who open a private link, while everyone else keeps seeing the live theme. No subdomain and no Live Preview.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Requires PHP: 7.4
  * Author: ASEAN Plus Three website
  * License: GPL-2.0-or-later
@@ -94,6 +94,15 @@ if ( '' !== apt_pp_preview_theme() ) {
 		nocache_headers();
 		header( 'X-Robots-Tag: noindex, nofollow' );
 	} );
+	/*
+	 * Some hosting firewalls (Sucuri, for one) keep their own copy of the public home
+	 * page and hand it out whatever the cookie says. A link to the home page with a
+	 * throw-away parameter is never in that copy, so inside the preview every link to
+	 * the home page carries one.
+	 */
+	add_filter( 'home_url', function ( $url, $path ) {
+		return ( '' === $path || '/' === $path ) ? add_query_arg( 'apt_pv', '1', $url ) : $url;
+	}, 10, 2 );
 }
 
 /** Set or clear the cookie in this browser. */
@@ -129,7 +138,8 @@ add_action( 'plugins_loaded', function () {
 	if ( $s['on'] && '' !== $s['token'] && '' !== $s['theme'] && hash_equals( $s['token'], $given ) ) {
 		apt_pp_set_cookie( apt_pp_cookie_value( $s['token'] ), time() + APT_PP_DAYS * DAY_IN_SECONDS );
 		nocache_headers();
-		wp_safe_redirect( $back );
+		// A fresh parameter, so the landing page is never the firewall's copy of the public page.
+		wp_safe_redirect( add_query_arg( 'apt_pv', (string) random_int( 100000, 999999 ), $back ) );
 		exit;
 	}
 }, 1 );
@@ -209,7 +219,7 @@ add_action( 'admin_post_apt_pp_browser', function () {
 	}
 	apt_pp_set_cookie( apt_pp_cookie_value( $s['token'] ), time() + APT_PP_DAYS * DAY_IN_SECONDS );
 	nocache_headers();
-	wp_safe_redirect( home_url( '/' ) );
+	wp_safe_redirect( add_query_arg( 'apt_pv', (string) random_int( 100000, 999999 ), home_url( '/' ) ) );
 	exit;
 } );
 

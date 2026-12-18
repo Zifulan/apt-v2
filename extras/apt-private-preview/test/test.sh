@@ -21,10 +21,12 @@ ok "preview off: public sees the live theme" $( [ "$(theme_of $jar /)" = "themes
 $WP option update apt_pp_settings "{\"on\":true,\"token\":\"$TOK\",\"theme\":\"$PREV\"}" --format=json >/dev/null 2>&1
 curl -s -o /dev/null -D h2 -c $jar "$BASE/?apt_preview=$TOK"
 ok "right link: redirects" $( head -1 h2 | grep -qE " 30[12] " && echo 1 || echo 0 )
+ok "right link: redirect carries a cache-busting parameter" $( grep -i '^location:' h2 | grep -q "apt_pv=" && echo 1 || echo 0 )
 ok "right link: redirect target has no secret" $( grep -i '^location:' h2 | grep -q "apt_preview" && echo 0 || echo 1 )
 ok "right link: cookie is HttpOnly and SameSite" $( grep -i "set-cookie: wp-postpass_apt_preview" h2 | grep -qi httponly && grep -i "set-cookie: wp-postpass_apt_preview" h2 | grep -qi "samesite=lax" && echo 1 || echo 0 )
 ok "right link: the browser now sees the preview theme" $( [ "$(theme_of $jar /)" = "themes/$PREV/" ] && echo 1 || echo 0 )
 curl -s -o /dev/null -D h3 -b $jar "$BASE/"
+ok "preview page: links to the home page carry the cache-busting parameter" $( curl -s -b $jar "$BASE/news-2/" | grep -qE "href=.[^\"' ]*\?apt_pv=1" && echo 1 || echo 0 )
 ok "preview page: noindex header" $( grep -qi "x-robots-tag: noindex" h3 && echo 1 || echo 0 )
 ok "preview page: no-store/no-cache header" $( grep -qiE "cache-control: .*(no-store|no-cache)" h3 && echo 1 || echo 0 )
 
@@ -88,9 +90,10 @@ ok "browser button: the administrator now sees the preview" $( [ "$(theme_of $ad
 curl -s -o /dev/null -b $adm -c $adm -X POST -d "action=apt_pp_browser&_wpnonce=$nonce&off=1" "$BASE/wp-admin/admin-post.php"
 ok "browser button off: back to the live theme" $( [ "$(theme_of $adm /)" = "themes/$LIVE/" ] && echo 1 || echo 0 )
 $WP menu create "Preview test" >/dev/null 2>&1; mid=$($WP menu list --fields=term_id --format=csv 2>/dev/null | tail -1)
+before=$($WP eval 'echo json_encode(get_option("theme_mods_'$LIVE'"));' 2>/dev/null)
 curl -s -o /dev/null -b $adm -X POST -d "action=apt_pp_menu&_wpnonce=$nonce&menu=$mid" "$BASE/wp-admin/admin-post.php"
 ok "menu: saved for the preview theme only" $( [ "$($WP eval 'echo (int) (get_option("theme_mods_'$PREV'")["nav_menu_locations"]["primary"] ?? 0);' 2>/dev/null)" = "$mid" ] && echo 1 || echo 0 )
-ok "menu: the live theme's own menus are untouched" $( [ "$($WP eval 'echo json_encode(get_option("theme_mods_'$LIVE'")["nav_menu_locations"] ?? null);' 2>/dev/null)" != "{\"primary\":$mid}" ] && echo 1 || echo 0 )
+ok "menu: the live theme's own settings are unchanged by the save" $( [ "$($WP eval 'echo json_encode(get_option("theme_mods_'$LIVE'"));' 2>/dev/null)" = "$before" ] && echo 1 || echo 0 )
 rm -f $adm $sub
 echo "$pass passed, $fail failed"
 [ "$fail" = 0 ]

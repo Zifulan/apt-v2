@@ -1,12 +1,12 @@
 HTTP/1.1 302 Found
 Host: 127.0.0.1:8099
-Date: Fri, 18 Dec 2026 02:42:47 GMT
+Date: Fri, 18 Dec 2026 03:03:25 GMT
 Connection: close
 X-Powered-By: PHP/8.3.6
-Set-Cookie: wp-postpass_apt_preview=fa6bac71512df3321cdae2aaa250e54068dcec2ea656f40cfb67f14475fad67a; expires=Fri, 25 Dec 2026 02:42:47 GMT; Max-Age=604800; path=/; HttpOnly; SameSite=Lax
+Set-Cookie: wp-postpass_apt_preview=fa6bac71512df3321cdae2aaa250e54068dcec2ea656f40cfb67f14475fad67a; expires=Fri, 25 Dec 2026 03:03:25 GMT; Max-Age=604800; path=/; HttpOnly; SameSite=Lax
 Expires: Wed, 11 Jan 1984 05:00:00 GMT
 Cache-Control: no-cache, must-revalidate, max-age=0, no-store, private
 X-Redirect-By: WordPress
-Location: /
+Location: /?apt_pv=170106
 Content-type: text/html; charset=UTF-8
 

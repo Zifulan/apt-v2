@@ -1,12 +1,12 @@
-HTTP/1.1 200 OK
+HTTP/1.1 301 Moved Permanently
 Host: 127.0.0.1:8099
-Date: Fri, 18 Dec 2026 02:42:47 GMT
+Date: Fri, 18 Dec 2026 03:03:25 GMT
 Connection: close
 X-Powered-By: PHP/8.3.6
 Content-Type: text/html; charset=UTF-8
 Expires: Wed, 11 Jan 1984 05:00:00 GMT
 Cache-Control: no-cache, must-revalidate, max-age=0, no-store, private
 X-Robots-Tag: noindex, nofollow
-Link: <http://127.0.0.1:8099/wp-json/>; rel="https://api.w.org/"
-Link: <http://127.0.0.1:8099/wp-json/wp/v2/pages/4>; rel="alternate"; title="JSON"; type="application/json"
+X-Redirect-By: WordPress
+Location: http://127.0.0.1:8099/?apt_pv=1
 

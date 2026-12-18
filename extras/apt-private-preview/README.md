@@ -15,6 +15,7 @@ Shows an installed theme, for example apt-v2, only to people who open a private 
 
 - It changes the answer to "which theme is active" for the browsers that hold the cookie. It does not switch the live theme or write to it.
 - The cookie is `wp-postpass_apt_preview`. WP Super Cache never serves or stores a cached page for a browser with a cookie starting `wp-postpass_`, so the preview is never mixed into the public cache. Preview pages are also marked do-not-cache and noindex.
+- Some hosting firewalls keep their own copy of the public home page. Inside the preview, links to the home page carry `?apt_pv=1`, and the link above lands on a page with a one-off number, so the home page is never the firewall's copy.
 - Only the public site is switched. wp-admin, cron and the login page are not.
 - Plugins that the preview theme needs must be active on the live site already, because plugins are shared.
 - Test it on the live site before relying on it: open the link, then open the same page in a private window and check that the private window still shows the live theme.
