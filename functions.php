@@ -1830,6 +1830,8 @@ add_action( 'init', function () {
 	}
 }, 99 );
 
+if ( is_file( get_template_directory() . '/inc/aseanstats-figures.php' ) ) { require_once get_template_directory() . '/inc/aseanstats-figures.php'; } // skipped if not uploaded
+
 /*
  * The site's tools are in the APT Toolkit plugin (extras/apt-toolkit/):
  * Members and Limited Access, the Agreed Language finder, Source watch,

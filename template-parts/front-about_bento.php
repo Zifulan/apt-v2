@@ -40,7 +40,7 @@
 					
 					<?php
 					// Figures: Appearance → Home page content → Figures (inc/home-content.php).
-					$apt_figures = apt_home_content( 'figures' );
+					$apt_figures = function_exists( 'apt_home_figures' ) ? apt_home_figures() : apt_home_content( 'figures' );
 					$apt_icons   = apt_hc_icons();
 					foreach ( $apt_figures as $i => $f ) :
 						$icon = isset( $apt_icons[ $f['icon'] ] ) ? $apt_icons[ $f['icon'] ][1] : $apt_icons['investment'][1];

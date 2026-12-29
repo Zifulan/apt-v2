@@ -117,9 +117,10 @@ function apt_home_content( $section ) {
 	$saved    = get_option( 'apt_home_content', array() );
 	$data     = ( is_array( $saved ) && isset( $saved[ $section ] ) && is_array( $saved[ $section ] ) ) ? $saved[ $section ] : array();
 	if ( 'figures' === $section ) {
-		// A list: the saved one replaces the original; never show none.
-		$rows = array_values( array_filter( $data, 'is_array' ) );
-		return $rows ? $rows : $defaults['figures'];
+		// Only the figures editors added. Investment and trade come from ASEANstats
+		// (inc/aseanstats-figures.php, apt_home_figures()); the original five are the
+		// fallback used there.
+		return array_values( array_filter( $data, 'is_array' ) );
 	}
 	$out = array_merge( $defaults[ $section ], $data );
 	if ( 'coop' === $section && empty( $out['cards'] ) ) {
@@ -457,7 +458,8 @@ function apt_home_content_page() {
 				</div></div>
 
 			<?php elseif ( 'figures' === $tab ) : ?>
-				<div class="postbox"><h2 class="hndle"><?php esc_html_e( 'Figures', 'akseki-vi' ); ?> <span class="apt-hc-muted"><?php esc_html_e( 'shown in the About section, in this order', 'akseki-vi' ); ?></span></h2><div class="inside">
+				<?php do_action( 'apt_hc_figures_top' ); ?>
+				<div class="postbox"><h2 class="hndle"><?php esc_html_e( 'Figures', 'akseki-vi' ); ?> <span class="apt-hc-muted"><?php esc_html_e( 'more figures, shown in the About section after the two from ASEANstats', 'akseki-vi' ); ?></span></h2><div class="inside">
 					<div class="apt-hc-rows">
 						<?php foreach ( array_values( $data ) as $i => $f ) { echo apt_hc_figure_row( $i, $f ); } // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside ?>
 					</div>
