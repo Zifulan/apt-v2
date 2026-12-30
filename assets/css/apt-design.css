@@ -94,7 +94,7 @@ html { font-family: var(--font); font-size: 16px; scroll-padding-top: var(--head
 
 body {
 	font-family: var(--font);
-	font-weight: 300;
+	font-weight: 400; /* regular, not light: easier to read at small sizes (was 300) */
 	color: var(--ink);
 	margin: 0 !important;
 	min-height: 100vh;
