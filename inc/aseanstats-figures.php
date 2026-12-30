@@ -1,12 +1,15 @@
 <?php
 /**
- * The two headline figures of the home page (investment and trade) taken
- * from the ASEANstats API instead of being typed in.
+ * The headline figures of the home page (investment, trade and visitors)
+ * taken from the ASEANstats API instead of being typed in.
  *
  * - Investment: foreign direct investment into ASEAN from China, Japan and
  *   the Republic of Korea (indicator FDI.AMS.DES.INF.TOT, all three added).
  * - Trade: two-way trade in goods (exports plus imports) between ASEAN and
  *   China, Japan and the Republic of Korea, all products.
+ * - Visitors: visitor arrivals in ASEAN from China, Japan and the Republic of
+ *   Korea (/tourism/visitors, destination ASEAN as a whole).
+ * Each card also lists the three countries, largest first.
  *
  * How it works
  * - Once a day (and on "Update now") the figures are fetched and stored in
@@ -122,16 +125,18 @@ function apt_as_compute_trade( $rows_by_partner ) {
 	krsort( $sum );
 	foreach ( $sum as $year => $by_p ) {
 		$total = 0.0;
+		$by    = array();
 		$ok    = true;
 		foreach ( apt_as_partners() as $p ) {
 			if ( ! isset( $by_p[ $p ]['export'], $by_p[ $p ]['import'] ) ) {
 				$ok = false;
 				break;
 			}
-			$total += $by_p[ $p ]['export'] + $by_p[ $p ]['import'];
+			$by[ $p ] = $by_p[ $p ]['export'] + $by_p[ $p ]['import'];
+			$total   += $by[ $p ];
 		}
 		if ( $ok && $total > 0 ) {
-			return array( 'usd' => $total, 'year' => (int) $year, 'prelim' => false );
+			return array( 'usd' => $total, 'year' => (int) $year, 'prelim' => false, 'by' => $by );
 		}
 	}
 	return null;
@@ -152,63 +157,134 @@ function apt_as_compute_fdi( $rows_by_partner ) {
 	foreach ( $sum as $year => $by_p ) {
 		$total  = 0.0;
 		$prelim = false;
+		$by     = array();
 		$ok     = true;
 		foreach ( apt_as_partners() as $p ) {
 			if ( ! isset( $by_p[ $p ] ) ) {
 				$ok = false;
 				break;
 			}
-			$total  += $by_p[ $p ][0];
-			$prelim  = $prelim || $by_p[ $p ][1];
+			$by[ $p ] = $by_p[ $p ][0];
+			$total   += $by_p[ $p ][0];
+			$prelim   = $prelim || $by_p[ $p ][1];
 		}
 		if ( $ok && $total > 0 ) {
-			return array( 'usd' => $total, 'year' => (int) $year, 'prelim' => $prelim );
+			return array( 'usd' => $total, 'year' => (int) $year, 'prelim' => $prelim, 'by' => $by );
 		}
 	}
 	return null;
 }
 
-/** US$ amount as shown on the page: "US$1.4 trillion" or "US$42.9 billion". */
+/**
+ * Visitors: rows from /tourism/visitors for each country of origin => the
+ * newest year with arrivals in ASEAN as a whole (destination "00") from all
+ * three, and the number of people.
+ */
+function apt_as_compute_visitors( $rows_by_partner ) {
+	$sum = array(); // year => [ partner => arrivals ]
+	foreach ( $rows_by_partner as $p => $rows ) {
+		foreach ( (array) $rows as $r ) {
+			if ( ! isset( $r['year'], $r['arrivals'], $r['destination_code'] ) || '00' !== (string) $r['destination_code'] || ! is_numeric( $r['arrivals'] ) ) {
+				continue;
+			}
+			$sum[ (int) $r['year'] ][ $p ] = (float) $r['arrivals'];
+		}
+	}
+	krsort( $sum );
+	foreach ( $sum as $year => $by_p ) {
+		$by    = array();
+		$total = 0.0;
+		foreach ( apt_as_partners() as $p ) {
+			if ( ! isset( $by_p[ $p ] ) ) {
+				continue 2;
+			}
+			$by[ $p ] = $by_p[ $p ];
+			$total   += $by_p[ $p ];
+		}
+		if ( $total > 0 ) {
+			return array( 'people' => $total, 'year' => (int) $year, 'prelim' => false, 'by' => $by );
+		}
+	}
+	return null;
+}
+
+/** US$ amount as shown on the page: "US$1.4 trillion", "US$42.9 billion" or "US$850 million". */
 function apt_as_format( $usd ) {
 	if ( $usd >= 1e12 ) {
 		return 'US$' . number_format( $usd / 1e12, 1, '.', '' ) . ' trillion';
 	}
-	return 'US$' . number_format( $usd / 1e9, 1, '.', '' ) . ' billion';
+	if ( $usd >= 1e9 ) {
+		return 'US$' . number_format( $usd / 1e9, 1, '.', '' ) . ' billion';
+	}
+	return 'US$' . number_format( $usd / 1e6, 0, '.', '' ) . ' million';
+}
+
+/** People as shown on the page: "35.0 million". */
+function apt_as_format_people( $n ) {
+	return number_format( $n / 1e6, 1, '.', '' ) . ' million';
 }
 
 /**
- * Fetch both figures and store them. Returns true, or a WP_Error with the
- * reason (also stored). The stored figures from the last good update are
- * kept if anything fails.
+ * Fetch the three datasets and store them. Each one is kept apart: if one
+ * cannot be fetched, the figures from its last good update stay and the
+ * others are still updated. Returns true, or the first WP_Error (the reason
+ * is also stored and shown on the Figures screen).
  */
 function apt_as_refresh() {
 	$state = (array) get_option( 'apt_as_figures', array() );
 	$year  = (int) gmdate( 'Y' );
 	$years = range( $year - 4, $year - 1 ); // the last four full years (the year in progress has no data yet)
+	$first = null;
+	$any   = false;
 
-	$trade_rows = array();
-	$fdi_rows   = array();
-	foreach ( apt_as_partners() as $p ) {
-		$t = apt_as_request( 'POST', '/trade/goods', array(), array(
-			'reporter' => '00', 'partner' => $p, 'years' => $years, 'frequency' => 'A', 'period' => array( 'Annual' ),
-			'commodity' => 'HS2', 'commodityCode' => array( '00' ),
-		) );
-		if ( is_wp_error( $t ) ) {
-			return apt_as_fail( $state, $t );
+	$sets = array(
+		'trade'    => function ( $p ) use ( $years ) {
+			return apt_as_request( 'POST', '/trade/goods', array(), array(
+				'reporter' => '00', 'partner' => $p, 'years' => $years, 'frequency' => 'A', 'period' => array( 'Annual' ),
+				'commodity' => 'HS2', 'commodityCode' => array( '00' ),
+			) );
+		},
+		'fdi'      => function ( $p ) use ( $years ) {
+			return apt_as_request( 'GET', '/fdi/query', array( 'indicator' => 'FDI.AMS.DES.INF.TOT', 'host_country' => '00', 'source_country' => $p, 'years' => $years ) );
+		},
+		'visitors' => function ( $p ) use ( $years ) {
+			return apt_as_request( 'GET', '/tourism/visitors', array( 'country_origin' => $p, 'years' => $years ) );
+		},
+	);
+	foreach ( $sets as $key => $fetch ) {
+		$rows = array();
+		$err  = null;
+		foreach ( apt_as_partners() as $p ) {
+			$r = $fetch( $p );
+			if ( is_wp_error( $r ) ) {
+				$err = $r;
+				break;
+			}
+			$rows[ $p ] = $r;
 		}
-		$trade_rows[ $p ] = $t;
-		$f = apt_as_request( 'GET', '/fdi/query', array( 'indicator' => 'FDI.AMS.DES.INF.TOT', 'host_country' => '00', 'source_country' => $p, 'years' => $years ) );
-		if ( is_wp_error( $f ) ) {
-			return apt_as_fail( $state, $f );
+		if ( ! $err ) {
+			$fn  = 'apt_as_compute_' . $key;
+			$out = $fn( $rows );
+			if ( ! $out ) {
+				$err = new WP_Error( 'apt_as_incomplete', __( 'ASEANstats has no complete year yet for China, Japan and the Republic of Korea together.', 'akseki-vi' ) );
+			} else {
+				$state[ $key ] = $out;
+				$any           = true;
+			}
 		}
-		$fdi_rows[ $p ] = $f;
+		if ( $err && ! $first ) {
+			$first = $err;
+		}
 	}
-	$trade = apt_as_compute_trade( $trade_rows );
-	$fdi   = apt_as_compute_fdi( $fdi_rows );
-	if ( ! $trade || ! $fdi ) {
-		return apt_as_fail( $state, new WP_Error( 'apt_as_incomplete', __( 'ASEANstats has no complete year yet for China, Japan and the Republic of Korea together.', 'akseki-vi' ) ) );
+	if ( $any ) {
+		$state['fetched'] = time();
 	}
-	update_option( 'apt_as_figures', array( 'trade' => $trade, 'fdi' => $fdi, 'fetched' => time(), 'error' => '', 'error_at' => 0 ), false );
+	if ( $first ) {
+		return apt_as_fail( $state, $first );
+	}
+	$state['error']    = '';
+	$state['error_at'] = 0;
+	update_option( 'apt_as_figures', $state, false );
 	return true;
 }
 
@@ -230,36 +306,59 @@ add_action( 'switch_theme', function () {
 	wp_clear_scheduled_hook( APT_AS_CRON );
 } );
 
+/** "China US$x" lines for a card, largest first: [ [ label, amount ], ... ]. */
+function apt_as_split( $by, $people = false ) {
+	$names = array( 'CN' => 'China', 'JP' => 'Japan', 'KR' => 'Republic of Korea' );
+	arsort( $by );
+	$out = array();
+	foreach ( $by as $p => $v ) {
+		$out[] = array( $names[ $p ], $people ? apt_as_format_people( $v ) : apt_as_format( $v ) );
+	}
+	return $out;
+}
+
 /**
- * The two cards. Live ones if there is a good update; otherwise the figures
- * that were typed in before (backup), otherwise the original text.
+ * The three cards: investment, trade, visitors. Live ones where there is a
+ * good update; otherwise the figures that were typed in before (backup),
+ * otherwise the original text.
  */
 function apt_as_figure_rows() {
 	$state = (array) get_option( 'apt_as_figures', array() );
 	$src   = 'ASEANstats';
 	$url   = 'https://www.aseanstats.org/';
-	$rows  = array();
+	$live  = array();
 	if ( ! empty( $state['fdi']['usd'] ) ) {
-		$f      = $state['fdi'];
-		$rows[] = array(
+		$f              = $state['fdi'];
+		$live['investment'] = array(
 			'value' => apt_as_format( $f['usd'] ), 'text' => 'of foreign direct investment into ASEAN came from China, Japan and the Republic of Korea',
 			'note' => (int) $f['year'] . ( ! empty( $f['prelim'] ) ? ', preliminary' : '' ), 'source' => $src, 'source_url' => $url, 'as_of' => '', 'icon' => 'investment',
+			'split' => isset( $f['by'] ) ? apt_as_split( $f['by'] ) : array(),
 		);
 	}
 	if ( ! empty( $state['trade']['usd'] ) ) {
-		$t      = $state['trade'];
-		$rows[] = array(
+		$t              = $state['trade'];
+		$live['trade'] = array(
 			'value' => apt_as_format( $t['usd'] ), 'text' => 'two-way trade in goods between ASEAN and China, Japan and the Republic of Korea',
 			'note' => (string) (int) $t['year'], 'source' => $src, 'source_url' => $url, 'as_of' => '', 'icon' => 'trade',
+			'split' => isset( $t['by'] ) ? apt_as_split( $t['by'] ) : array(),
 		);
 	}
-	if ( count( $rows ) === 2 ) {
-		return $rows;
+	if ( ! empty( $state['visitors']['people'] ) ) {
+		$v              = $state['visitors'];
+		$live['travel'] = array(
+			'value' => apt_as_format_people( $v['people'] ), 'text' => 'visitor arrivals in ASEAN came from China, Japan and the Republic of Korea',
+			'note' => (string) (int) $v['year'], 'source' => $src, 'source_url' => $url, 'as_of' => '', 'icon' => 'travel',
+			'split' => isset( $v['by'] ) ? apt_as_split( $v['by'], true ) : array(),
+		);
 	}
-	// No good update yet: the figures typed in before, else the original text.
+	// The figures typed in before (backup), else the original text, for any card without a live one.
 	$old = array_merge( (array) get_option( 'apt_home_figures_backup', array() ), (array) apt_home_content_defaults()['figures'] );
 	$out = array();
-	foreach ( array( 'investment', 'trade' ) as $icon ) {
+	foreach ( array( 'investment', 'trade', 'travel' ) as $icon ) {
+		if ( isset( $live[ $icon ] ) ) {
+			$out[] = $live[ $icon ];
+			continue;
+		}
 		foreach ( $old as $r ) {
 			if ( is_array( $r ) && isset( $r['icon'], $r['value'] ) && $icon === $r['icon'] ) {
 				$out[] = array_merge( array( 'value' => '', 'text' => '', 'note' => '', 'source' => '', 'source_url' => '', 'as_of' => '', 'icon' => $icon ), $r );
@@ -301,7 +400,7 @@ function apt_as_admin_box() {
 	$have  = '' !== apt_as_token();
 	$const = defined( 'APT_ASEANSTATS_TOKEN' ) && '' !== (string) APT_ASEANSTATS_TOKEN;
 	$msg   = isset( $_GET['apt_as'] ) ? sanitize_key( wp_unslash( $_GET['apt_as'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-	echo '<div class="postbox"><h2 class="hndle">' . esc_html__( 'Investment and trade: from ASEANstats', 'akseki-vi' ) . '</h2><div class="inside">';
+	echo '<div class="postbox"><h2 class="hndle">' . esc_html__( 'Investment, trade and visitors: from ASEANstats', 'akseki-vi' ) . '</h2><div class="inside">';
 	if ( 'ok' === $msg ) {
 		echo '<div class="notice notice-success inline"><p>' . esc_html__( 'Updated.', 'akseki-vi' ) . '</p></div>';
 	} elseif ( 'saved' === $msg ) {
@@ -309,11 +408,17 @@ function apt_as_admin_box() {
 	} elseif ( 'fail' === $msg && ! empty( $state['error'] ) ) {
 		echo '<div class="notice notice-error inline"><p>' . esc_html( $state['error'] ) . '</p></div>';
 	}
-	echo '<p>' . esc_html__( 'The first two figures on the home page (investment and trade) are fetched from the ASEANstats API once a day, so nobody has to type them. The newest year with data for China, Japan and the Republic of Korea is used.', 'akseki-vi' ) . '</p>';
-	foreach ( array( 'fdi' => __( 'Investment', 'akseki-vi' ), 'trade' => __( 'Trade', 'akseki-vi' ) ) as $k => $label ) {
+	echo '<p>' . esc_html__( 'The first three figures on the home page (investment, trade and visitors) are fetched from the ASEANstats API once a day, so nobody has to type them. The newest year with data for China, Japan and the Republic of Korea is used.', 'akseki-vi' ) . '</p>';
+	foreach ( array( 'fdi' => __( 'Investment', 'akseki-vi' ), 'trade' => __( 'Trade', 'akseki-vi' ), 'visitors' => __( 'Visitors', 'akseki-vi' ) ) as $k => $label ) {
+		$amount = '';
 		if ( ! empty( $state[ $k ]['usd'] ) ) {
+			$amount = apt_as_format( $state[ $k ]['usd'] );
+		} elseif ( ! empty( $state[ $k ]['people'] ) ) {
+			$amount = apt_as_format_people( $state[ $k ]['people'] );
+		}
+		if ( '' !== $amount ) {
 			/* translators: 1: label, 2: amount, 3: year */
-			echo '<p><strong>' . esc_html( sprintf( __( '%1$s: %2$s (%3$d)', 'akseki-vi' ), $label, apt_as_format( $state[ $k ]['usd'] ), $state[ $k ]['year'] ) ) . '</strong></p>';
+			echo '<p><strong>' . esc_html( sprintf( __( '%1$s: %2$s (%3$d)', 'akseki-vi' ), $label, $amount, $state[ $k ]['year'] ) ) . '</strong></p>';
 		}
 	}
 	if ( ! empty( $state['fetched'] ) ) {

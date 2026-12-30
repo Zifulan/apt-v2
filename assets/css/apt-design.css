@@ -1098,6 +1098,8 @@ html:has(.apt-menu[open]) { overflow: hidden; }
 /* ---------- Home: About ASEAN Plus Three (on gradient) ------------------ */
 
 .modern-about-section { color: var(--on-grad); }
+.modern-about-section .apt-about-intro { min-width: 0; }
+.modern-about-section .apt-section-title { max-width: 100%; overflow-wrap: break-word; hyphens: manual; } /* wraps inside its column instead of running into the counters */
 .modern-about-section .apt-about-grid {
 	display: grid;
 	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -1138,6 +1140,10 @@ html:has(.apt-menu[open]) { overflow: hidden; }
 .stat-value { font-size: 1.35rem; font-weight: 700; line-height: 1.15; }
 .stat-desc { font-size: 0.85rem; line-height: 1.4; color: var(--on-grad-2); margin-top: 4px; }
 .stat-desc em { font-style: italic; }
+.stat-split { list-style: none; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--on-grad-rule); display: grid; gap: 3px; font-size: 0.8rem; line-height: 1.35; color: var(--on-grad-2); }
+.stat-split li { margin: 0; display: flex; justify-content: space-between; gap: 12px; } /* the country on the left, its amount on the right */
+.stat-split b { color: var(--on-grad); font-weight: 700; white-space: nowrap; text-align: right; }
+.stat-card-wide .stat-split { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 28px; } /* the wide card: the three countries side by side */
 .stat-source { margin: 8px 0 0; font-size: 0.75rem; line-height: 1.4; color: var(--on-grad-2); }
 .stat-source a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .stat-source a:hover { color: var(--on-grad); }
@@ -1157,6 +1163,7 @@ html:has(.apt-menu[open]) { overflow: hidden; }
 	.stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 16px; }
 	.stat-card { grid-column: span 1; }
 	.stat-card.stat-card-detail { grid-column: 1 / -1; }
+	.stat-card-wide .stat-split { grid-template-columns: 1fr; }
 }
 
 /* ---------- Home: cooperation in practice (on gradient) ------------------ */
@@ -1943,10 +1950,6 @@ main.site-single {
 	text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
 }
 
-/* "ASEAN Plus Three" is kept on one line in section titles, but on very
-   narrow screens or with wider user text spacing (WCAG 1.4.12) it must wrap. */
-@media (max-width: 400px) {
-	.apt-section-title .text-nowrap { white-space: normal !important; }
 }
 
 /* Statement rows on meeting pages (listings-list.php): a quiet label with the

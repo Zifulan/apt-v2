@@ -3,7 +3,7 @@
 	<div class="container">
 		<div class="apt-about-grid">
 			<div class="apt-about-intro">
-				<h2 class="apt-section-title">About <span class="text-nowrap">ASEAN Plus Three</span></h2>
+				<h2 class="apt-section-title">About ASEAN Plus Three</h2>
 				<div class="about-card-body">
 						<?php $apt_about = apt_home_content( 'about' ); // Appearance → Home page content ?>
 						<p class="about-card-text apt-section-lede"><?php echo wp_kses_post( $apt_about['text'] ); ?></p>
@@ -53,6 +53,13 @@
 						<div class="stat-content">
 							<div class="stat-value"><?php echo esc_html( $f['value'] ); ?></div>
 							<div class="stat-desc"><?php echo wp_kses_post( $f['text'] ); ?><?php echo '' !== $f['note'] ? ' <em>(' . esc_html( $f['note'] ) . ')</em>' : ''; ?></div>
+							<?php if ( ! empty( $f['split'] ) ) : ?>
+							<ul class="stat-split">
+								<?php foreach ( $f['split'] as $row ) : ?>
+								<li><span><?php echo esc_html( $row[0] ); ?></span> <b><?php echo esc_html( $row[1] ); ?></b></li>
+								<?php endforeach; ?>
+							</ul>
+							<?php endif; ?>
 							<?php if ( '' !== $f['source'] ) : ?>
 							<p class="stat-source"><?php esc_html_e( 'Source:', 'akseki-vi' ); ?> <?php echo $f['source_url'] ? '<a href="' . esc_url( apt_hc_link( $f['source_url'] ) ) . '">' . esc_html( $f['source'] ) . '</a>' : esc_html( $f['source'] ); ?></p>
 							<?php endif; ?>
