@@ -9,7 +9,7 @@
  *   China, Japan and the Republic of Korea, all products.
  * - Visitors: visitor arrivals in ASEAN from China, Japan and the Republic of
  *   Korea (/tourism/visitors, destination ASEAN as a whole).
- * Each card also lists the three countries, largest first.
+ * The visitors card also lists the three countries, largest first.
  *
  * How it works
  * - Once a day (and on "Update now") the figures are fetched and stored in
@@ -332,7 +332,6 @@ function apt_as_figure_rows() {
 		$live['investment'] = array(
 			'value' => apt_as_format( $f['usd'] ), 'text' => 'of foreign direct investment into ASEAN came from China, Japan and the Republic of Korea',
 			'note' => (int) $f['year'] . ( ! empty( $f['prelim'] ) ? ', preliminary' : '' ), 'source' => $src, 'source_url' => $url, 'as_of' => '', 'icon' => 'investment',
-			'split' => isset( $f['by'] ) ? apt_as_split( $f['by'] ) : array(),
 		);
 	}
 	if ( ! empty( $state['trade']['usd'] ) ) {
@@ -340,7 +339,6 @@ function apt_as_figure_rows() {
 		$live['trade'] = array(
 			'value' => apt_as_format( $t['usd'] ), 'text' => 'two-way trade in goods between ASEAN and China, Japan and the Republic of Korea',
 			'note' => (string) (int) $t['year'], 'source' => $src, 'source_url' => $url, 'as_of' => '', 'icon' => 'trade',
-			'split' => isset( $t['by'] ) ? apt_as_split( $t['by'] ) : array(),
 		);
 	}
 	if ( ! empty( $state['visitors']['people'] ) ) {

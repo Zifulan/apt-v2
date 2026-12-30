@@ -82,10 +82,9 @@ t( 'sent the token as Bearer, to every call', 9 === $calls && 9 === count( array
 t( 'investment 2025 = US$42.9 billion, preliminary', 2025 === $s['fdi']['year'] && 42.9 === round( $s['fdi']['usd'] / 1e9, 1 ) && $s['fdi']['prelim'] );
 t( 'trade 2025 = US$1.36 trillion', 2025 === $s['trade']['year'] && 1362.3 === round( $s['trade']['usd'] / 1e9, 1 ) );
 $rows = apt_home_figures();
-t( 'trade split (2025): China 898.4, Japan 241.6, Korea 222.3 billion', array( array( 'China', 'US$898.4 billion' ), array( 'Japan', 'US$241.6 billion' ), array( 'Republic of Korea', 'US$222.3 billion' ) ) === $rows[1]['split'] );
+t( 'investment and trade cards say the three countries together: no split list', empty( $rows[0]['split'] ) && empty( $rows[1]['split'] ) && false !== strpos( $rows[0]['text'], 'China, Japan and the Republic of Korea' ) && false !== strpos( $rows[1]['text'], 'China, Japan and the Republic of Korea' ) );
 t( 'visitors 2025 = 35.0 million', '35.0 million' === $rows[2]['value'] && '2025' === $rows[2]['note'] && 'visitor arrivals in ASEAN came from China, Japan and the Republic of Korea' === $rows[2]['text'] );
 t( 'visitors split: China 21.8, Korea 9.2, Japan 4.0 million', array( array( 'China', '21.8 million' ), array( 'Republic of Korea', '9.2 million' ), array( 'Japan', '4.0 million' ) ) === $rows[2]['split'] );
-t( 'investment split (2025): China 25.1, Korea 9.0, Japan 8.8 billion', array( array( 'China', 'US$25.1 billion' ), array( 'Republic of Korea', 'US$9.0 billion' ), array( 'Japan', 'US$8.8 billion' ) ) === $rows[0]['split'] );
 t( 'page shows three cards, from the API', 3 === count( $rows ) && 'US$42.9 billion' === $rows[0]['value'] && 'US$1.4 trillion' === $rows[1]['value'] && 'ASEANstats' === $rows[0]['source'] );
 t( 'notes: year, and preliminary for investment', '2025, preliminary' === $rows[0]['note'] && '2025' === $rows[1]['note'] );
 t( 'cards are investment, trade, visitors; no population or GDP card', array( 'investment', 'trade', 'travel' ) === wp_list_pluck( $rows, 'icon' ) );
@@ -134,7 +133,7 @@ t( 'admin box prints no token', false === strpos( $box, 'SECRET-TOKEN' ) && fals
 t( 'admin box shows the three figures and the date', false !== strpos( $box, 'US$42.9 billion (2025)' ) && false !== strpos( $box, 'US$1.4 trillion (2025)' ) && false !== strpos( $box, 'Visitors: 35.0 million (2025)' ) && false !== strpos( $box, 'Last updated' ) );
 $home = '';
 ob_start(); $totmincount = 276; $totsummit = 29; $apt_years = 29; get_template_part( 'template-parts/front-about_bento' ); $home = ob_get_clean();
-t( 'home section prints three figure cards, each with the three countries', 3 === substr_count( $home, 'class="stat-card stat-card-detail' ) && 3 === substr_count( $home, '<ul class="stat-split">' ) && 9 === substr_count( $home, '<li><span>' ), (string) substr_count( $home, 'stat-card-detail' ) );
+t( 'home section prints three figure cards; only visitors lists the three countries', 3 === substr_count( $home, 'class="stat-card stat-card-detail' ) && 1 === substr_count( $home, '<ul class="stat-split">' ) && 3 === substr_count( $home, '<li><span>' ), (string) substr_count( $home, 'stat-card-detail' ) );
 t( 'heading can wrap: no forced one-line span', false === strpos( $home, 'text-nowrap' ) && false !== strpos( $home, 'About ASEAN Plus Three' ) );
 t( 'home section has the figures and no token', false !== strpos( $home, 'US$42.9 billion' ) && false !== strpos( $home, 'US$1.4 trillion' ) && false !== strpos( $home, '35.0 million' ) && false === strpos( $home, 'SECRET-TOKEN' ) && false === strpos( $home, '2,277.5' ) );
 
