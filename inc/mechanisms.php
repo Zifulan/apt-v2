@@ -4,7 +4,7 @@
  * compared with it (Tools → Content check, section 9).
  *
  * The reference is the ASEAN Secretariat's "APT Mechanisms List" (edition
- * below): 59 mechanisms at seven levels. Each mechanism is a category under
+ * below): 59 mechanisms at seven levels, less ACCMSME+3, which is not kept here. Each mechanism is a category under
  * Statements: level › pillar › mechanism (e.g. SOM Level › Political Security
  * Cooperations › SOMTC+3); the Summit is the level category itself.
  *
@@ -104,7 +104,6 @@ function apt_mech_reference() {
 		$m( 'Working Groups of ASEAN+3 Future Initiatives', 'Working Groups of ASEAN+3 Future Initiatives', 'wg', 'ec', array( 'Working Group of ASEAN+3 Future Initiatives', 'Working Groups of ASEAN+3 Future Initiatives' ) ),
 		$m( '5 TF under ABMI', 'TF1: Promoting Issuance of Local Currency Denominated Bonds; TF2: Facilitating Demand for Local Currency Denominated Bonds; TF3: Improving the Regulatory Framework; TF4: Improving Related Infrastructure for the Bond Market; Technical Assistance Coordinating Team (TACT)', 'wg', 'ec', array( 'ABMI Task Forces' ), 5 ), // not "TF+3": that category holds the ASEAN+3 Task Force, another body
 		$m( 'ASEAN+3 DRFI', 'ASEAN+3 Disaster Risk Financing Initiative (DRFI)', 'wg', 'ec', array( 'ASEAN+3 DRFI' ) ),
-		$m( 'ACCMSME+3', 'ASEAN Coordinating Committee on Micro, Small and Medium Enterprises', 'wg', 'ec' ),
 		$m( 'WG on Student Mobility and QA', 'Working Group on Student Mobility and Quality Assurance of Higher Education among ASEAN Plus Three Countries', 'wg', 'sc', array( 'WG on Student Mobility and QA' ), 1, 'student mobility' ),
 		$m( 'ACGS', 'ASEAN Plus Three Center for the Gifted in Science', 'wg', 'ec' ),
 		$m( 'APT FETN', 'ASEAN Plus Three Field Epidemiology Training Network', 'wg', 'sc', array( 'ASEAN+3 FETN', 'APT FETN' ) ),
@@ -199,7 +198,7 @@ function apt_mech_compare() {
 			$rows[] = array( $ref, null, 'missing' );
 			$pillar = apt_mech_pillar( $ref['level'], $ref['pillar'] );
 			if ( $pillar ) {
-				$fixes[] = array( 'type' => 'create', 'key' => 'create|' . $i, 'ref' => $i, 'parent' => $pillar, 'value' => $ref['names'][0], 'desc' => $ref['full'], 'on' => ! in_array( $ref['label'], array( 'ACCMSME+3', '5 TF under ABMI' ), true ) );
+				$fixes[] = array( 'type' => 'create', 'key' => 'create|' . $i, 'ref' => $i, 'parent' => $pillar, 'value' => $ref['names'][0], 'desc' => $ref['full'], 'on' => ! in_array( $ref['label'], array( '5 TF under ABMI' ), true ) );
 			}
 			continue;
 		}
