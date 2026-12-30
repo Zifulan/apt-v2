@@ -67,7 +67,7 @@ function apt_home_content_defaults() {
 			array( 'value' => '26.7%', 'text' => 'of the 127.1 million visitor arrivals in ASEAN came from China, Japan and the Republic of Korea', 'note' => '2024', 'source' => 'ASEANstats, Statistical Highlights 2025', 'source_url' => $ash, 'as_of' => '', 'icon' => 'travel' ),
 		),
 		'coop'    => array(
-			'intro'   => 'The APT framework has become a cornerstone of East Asian regionalism, fostering cooperation in political-security, economic, and socio-cultural areas. The APT process has also developed into a full-fledged cooperation framework with 59 mechanisms coordinating various initiatives.',
+			'intro'   => 'The APT framework has become a cornerstone of East Asian regionalism, fostering cooperation in political-security, economic, and socio-cultural areas. The APT process has also developed into a full-fledged cooperation framework with 58 mechanisms coordinating various initiatives.',
 			'cards'   => array(
 				array(
 					'name' => 'Chiang Mai Initiative Multilateralisation (CMIM)',

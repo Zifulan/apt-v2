@@ -4,7 +4,7 @@
  * compared with it (Tools → Content check, section 9).
  *
  * The reference is the ASEAN Secretariat's "APT Mechanisms List" (edition
- * below): 59 mechanisms at seven levels, less ACCMSME+3, which is not kept here. Each mechanism is a category under
+ * below): 58 mechanisms at seven levels. Each mechanism is a category under
  * Statements: level › pillar › mechanism (e.g. SOM Level › Political Security
  * Cooperations › SOMTC+3); the Summit is the level category itself.
  *
