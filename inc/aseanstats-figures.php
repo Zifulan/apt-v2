@@ -434,7 +434,7 @@ function apt_as_admin_box() {
 	echo '<p>' . esc_html( $have ? __( 'A token is set.', 'akseki-vi' ) : __( 'No token is set yet.', 'akseki-vi' ) ) . '</p>';
 	if ( current_user_can( 'manage_options' ) ) {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		wp_nonce_field( 'apt_as_admin' );
+		wp_nonce_field( 'apt_as_admin', 'apt_as_nonce' );
 		echo '<input type="hidden" name="action" value="apt_as_admin">';
 		if ( ! $const ) {
 			echo '<p><label>' . esc_html__( 'ASEANstats token', 'akseki-vi' ) . '<br><input type="password" name="apt_as_token" value="" autocomplete="off" class="regular-text" placeholder="' . esc_attr( $have ? '••••••••' : '' ) . '"></label></p>';
@@ -451,7 +451,7 @@ add_action( 'admin_post_apt_as_admin', function () {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		wp_die( esc_html__( 'You do not have permission to do this.', 'akseki-vi' ), 403 );
 	}
-	check_admin_referer( 'apt_as_admin' );
+	check_admin_referer( 'apt_as_admin', 'apt_as_nonce' );
 	$do   = isset( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : '';
 	$flag = 'ok';
 	if ( 'save' === $do && isset( $_POST['apt_as_token'] ) && '' !== trim( (string) wp_unslash( $_POST['apt_as_token'] ) ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- a secret, trimmed only

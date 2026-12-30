@@ -448,6 +448,11 @@ function apt_home_content_page() {
 			<?php endforeach; ?>
 		</nav>
 
+		<?php
+		if ( 'figures' === $tab ) {
+			do_action( 'apt_hc_figures_top' ); // its own form: it must not sit inside the one below (forms cannot be nested)
+		}
+		?>
 		<form method="post" class="apt-hc-cols">
 			<?php wp_nonce_field( 'apt_home_content' ); ?>
 			<input type="hidden" name="apt_hc_tab" value="<?php echo esc_attr( $tab ); ?>">
@@ -458,7 +463,6 @@ function apt_home_content_page() {
 				</div></div>
 
 			<?php elseif ( 'figures' === $tab ) : ?>
-				<?php do_action( 'apt_hc_figures_top' ); ?>
 				<div class="postbox"><h2 class="hndle"><?php esc_html_e( 'Figures', 'akseki-vi' ); ?> <span class="apt-hc-muted"><?php esc_html_e( 'more figures, shown in the About section after the two from ASEANstats', 'akseki-vi' ); ?></span></h2><div class="inside">
 					<div class="apt-hc-rows">
 						<?php foreach ( array_values( $data ) as $i => $f ) { echo apt_hc_figure_row( $i, $f ); } // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside ?>
